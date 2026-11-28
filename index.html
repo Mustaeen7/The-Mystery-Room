@@ -1,14 +1,78 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mystery Room</title>
-</head>
-<body>
-    <h1>The Mystery Room </h1>
-    <p>Something Strange Happened Here...</p>
-    <button onclick="alert('You found your first clue')">Investigate</button>
-</body>
 
+    <title>The Mystery Room</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <main class="game-container">
+
+        <h1>THE MYSTERY ROOM</h1>
+
+        <p class="subtitle">
+            You woke up in a mysterious room.
+            Find a way to escape!
+        </p>
+
+        <section class="room">
+
+            <div class="door" id="door">
+                <span>LOCKED</span>
+            </div>
+
+            <div class="desk" id="desk">
+                <span>DESK</span>
+            </div>
+
+            <div class="painting" id="painting">
+                <span>?</span>
+            </div>
+
+        </section>
+
+        <p id="message">
+            Look around. Something is not right...
+        </p>
+
+        <button id="investigate">
+            START INVESTIGATING
+        </button>
+
+        <section class="keypad-panel" id="keypadPanel">
+
+            <h2>SECURITY LOCK</h2>
+
+            <p>Enter the four-digit access code.</p>
+
+            <input
+                type="text"
+                id="codeInput"
+                maxlength="4"
+                placeholder="----"
+                autocomplete="off"
+                inputmode="numeric"
+            >
+
+            <button id="submitCode">UNLOCK</button>
+
+            <p id="keypadMessage"></p>
+
+            <button id="closeKeypad" class="close-button">
+                CLOSE
+            </button>
+
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
 </html>
