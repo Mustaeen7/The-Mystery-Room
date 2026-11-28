@@ -156,3 +156,55 @@ button:hover {
     background: transparent;
     border: 1px solid #777;
 }
+
+
+
+
+/* INVENTORY SYSTEM */
+
+.inventory {
+    background: #24232c;
+    border: 2px solid #61504a;
+    padding: 20px;
+    margin-top: 20px;
+    text-align: left;
+}
+
+.inventory h2 {
+    color: #d6ad73;
+    font-size: 18px;
+    letter-spacing: 3px;
+    margin-bottom: 15px;
+}
+
+#inventoryItems {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.empty-inventory {
+    color: #888;
+    font-size: 14px;
+}
+
+.inventory-item {
+    background: #49404a;
+    border: 1px solid #a17c4f;
+    color: white;
+    padding: 12px 16px;
+    cursor: pointer;
+}
+
+.inventory-item:hover {
+    background: #70533e;
+}
+
+#itemDescription {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid #51464a;
+    color: #d6ad73;
+    min-height: 35px;
+    font-size: 14px;
+}

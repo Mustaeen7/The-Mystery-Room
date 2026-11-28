@@ -1,5 +1,7 @@
 
+// =================================
 // FIND HTML ELEMENTS
+// =================================
 
 const door = document.getElementById("door");
 const desk = document.getElementById("desk");
@@ -25,46 +27,158 @@ const closeKeypad =
 const keypadMessage =
     document.getElementById("keypadMessage");
 
+const inventoryItems =
+    document.getElementById("inventoryItems");
 
+const itemDescription =
+    document.getElementById("itemDescription");
+
+
+// =================================
 // GAME PROGRESS
+// =================================
 
 let clueFound = false;
 let doorUnlocked = false;
+let deskSearched = false;
 
 
-// START INVESTIGATING BUTTON
+// =================================
+// INVENTORY DATA
+// =================================
+
+// This array stores everything the player collects.
+
+const inventory = [];
+
+
+// Add a new item to the inventory.
+
+function addItem(name, description) {
+
+    // Prevent collecting the same item twice.
+
+    const alreadyCollected = inventory.some(
+        item => item.name === name
+    );
+
+    if (alreadyCollected) {
+        return;
+    }
+
+    // Store the item.
+
+    inventory.push({
+        name: name,
+        description: description
+    });
+
+    // Update the inventory display.
+
+    renderInventory();
+
+}
+
+
+// Display all collected items.
+
+function renderInventory() {
+
+    inventoryItems.innerHTML = "";
+
+    if (inventory.length === 0) {
+
+        inventoryItems.innerHTML =
+            '<p class="empty-inventory">Your inventory is empty.</p>';
+
+        return;
+
+    }
+
+    inventory.forEach(function(item) {
+
+        const button = document.createElement("button");
+
+        button.className = "inventory-item";
+
+        button.textContent = item.name;
+
+        button.addEventListener("click", function() {
+
+            itemDescription.textContent =
+                item.description;
+
+        });
+
+        inventoryItems.appendChild(button);
+
+    });
+
+}
+
+
+// =================================
+// START INVESTIGATING
+// =================================
 
 investigateButton.addEventListener("click", function() {
 
     message.textContent =
-        "Your investigation begins. Examine the objects in this room.";
+        "Your investigation begins. Examine everything carefully.";
 
 });
 
 
+// =================================
 // DESK INTERACTION
+// =================================
 
 desk.addEventListener("click", function() {
 
-    message.textContent =
-        "You examine the desk. It looks old and dusty.";
+    if (!deskSearched) {
+
+        deskSearched = true;
+
+        addItem(
+            "Old Note",
+            "The note reads: 'The painting remembers what the room has forgotten.'"
+        );
+
+        message.textContent =
+            "You search the desk and discover a folded note!";
+
+    } else {
+
+        message.textContent =
+            "You've already searched this desk.";
+
+    }
 
 });
 
 
+// =================================
 // PAINTING INTERACTION
+// =================================
 
 painting.addEventListener("click", function() {
 
     clueFound = true;
 
+    addItem(
+        "Mysterious Code",
+        "Four numbers are written behind the painting: 2741."
+    );
+
     message.textContent =
-        "You move the painting. Behind it, you discover the code: 2741.";
+        "Behind the painting, you discover the code: 2741.";
 
 });
 
 
+// =================================
 // DOOR INTERACTION
+// =================================
 
 door.addEventListener("click", function() {
 
@@ -86,14 +200,16 @@ door.addEventListener("click", function() {
 });
 
 
-// SUBMIT ACCESS CODE
+// =================================
+// KEYPAD SYSTEM
+// =================================
 
 submitCode.addEventListener("click", function() {
 
     if (!clueFound) {
 
         keypadMessage.textContent =
-            "You haven't discovered the clue yet!";
+            "You haven't discovered the code yet!";
 
         return;
 
@@ -122,7 +238,9 @@ submitCode.addEventListener("click", function() {
 });
 
 
+// =================================
 // CLOSE KEYPAD
+// =================================
 
 closeKeypad.addEventListener("click", function() {
 
