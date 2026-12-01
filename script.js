@@ -247,3 +247,26 @@ closeKeypad.addEventListener("click", function() {
     keypadPanel.style.display = "none";
 
 });
+
+
+
+
+
+// ROOM 2 INTERACTIONS
+
+const room2Message = document.getElementById("room2Message");
+
+document.getElementById("bookshelf").addEventListener("click", function () {
+    room2Message.textContent =
+        "Most of these books are covered in dust. One book seems to be missing.";
+});
+
+document.getElementById("lockedBox").addEventListener("click", function () {
+    room2Message.textContent =
+        "The box is locked. You'll need to find its combination.";
+});
+
+document.getElementById("strangePainting").addEventListener("click", function () {
+    room2Message.textContent =
+        "The painting shows a clock. The hands appear to point at 3:15.";
+});

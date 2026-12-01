@@ -208,3 +208,68 @@ button:hover {
     min-height: 35px;
     font-size: 14px;
 }
+
+
+
+/* ROOM 2 */
+
+.room2 {
+    margin: 30px auto;
+    padding: 25px;
+    max-width: 800px;
+    min-height: 400px;
+    background: #171717;
+    border: 2px solid #444;
+    border-radius: 12px;
+    color: white;
+}
+
+.room2-description {
+    color: #aaa;
+}
+
+.room2-area {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 25px;
+    margin-top: 50px;
+}
+
+.bookshelf,
+.locked-box,
+.strange-painting {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 130px;
+    height: 130px;
+    background: #292929;
+    border: 1px solid #555;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 40px;
+    transition: 0.2s;
+}
+
+.bookshelf:hover,
+.locked-box:hover,
+.strange-painting:hover {
+    background: #414141;
+    transform: scale(1.05);
+}
+
+.bookshelf span,
+.locked-box span,
+.strange-painting span {
+    font-size: 14px;
+    margin-top: 10px;
+}
+
+#room2Message {
+    margin-top: 35px;
+    color: #d6c28a;
+    text-align: center;
+}
