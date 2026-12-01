@@ -21,6 +21,7 @@
             Find a way to escape!
         </p>
 
+        <!-- ROOM 1 -->
         <section class="room">
 
             <div class="door" id="door">
@@ -41,26 +42,28 @@
             Look around. Something is not right...
         </p>
 
+        <!-- INVENTORY -->
+        <section class="inventory" id="inventory">
 
-         <!-- INVENTORY -->
-         <section class="inventory">
+            <h2>YOUR INVENTORY</h2>
 
-             <h2>YOUR INVENTORY</h2>
+            <div id="inventoryItems">
+                <p class="empty-inventory">
+                    Your inventory is empty.
+                </p>
+            </div>
 
-             <div id="inventoryItems">
-                 <p class="empty-inventory">Your inventory is empty.</p>
-             </div>
+            <div id="itemDescription">
+                Select an item to inspect it.
+            </div>
 
-             <div id="itemDescription">
-               Select an item to inspect it.
-              </div>
-
-           </section>
+        </section>
 
         <button id="investigate">
             START INVESTIGATING
         </button>
 
+        <!-- KEYPAD -->
         <section class="keypad-panel" id="keypadPanel">
 
             <h2>SECURITY LOCK</h2>
@@ -86,38 +89,43 @@
 
         </section>
 
+        <!-- ROOM 2 -->
+        <section id="room2" class="room2" style="display: none;">
+
+            <h2>Room 2: The Forgotten Study</h2>
+
+            <p class="room2-description">
+                You entered another room. Something feels wrong here...
+            </p>
+
+            <div class="room2-area">
+
+                <div id="bookshelf" class="bookshelf">
+                    📚
+                    <span>Bookshelf</span>
+                </div>
+
+                <div id="lockedBox" class="locked-box">
+                    📦
+                    <span>Locked Box</span>
+                </div>
+
+                <div id="strangePainting" class="strange-painting">
+                    🖼️
+                    <span>Strange Painting</span>
+                </div>
+
+            </div>
+
+            <p id="room2Message">
+                Investigate the room.
+            </p>
+
+        </section>
+
     </main>
 
     <script src="script.js"></script>
-
-
-
-    <!-- ROOM 2 -->
-<section id="room2" class="room2" style="display: none;">
-    <h2>Room 2: The Forgotten Study</h2>
-    <p class="room2-description">
-        You entered another room. Something feels wrong here...
-    </p>
-
-    <div class="room2-area">
-        <div id="bookshelf" class="bookshelf">
-            📚
-            <span>Bookshelf</span>
-        </div>
-
-        <div id="lockedBox" class="locked-box">
-            📦
-            <span>Locked Box</span>
-        </div>
-
-        <div id="strangePainting" class="strange-painting">
-            🖼️
-            <span>Strange Painting</span>
-        </div>
-    </div>
-
-    <p id="room2Message">Investigate the room.</p>
-</section>
 
 </body>
 </html>

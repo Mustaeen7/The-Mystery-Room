@@ -33,6 +33,13 @@ const inventoryItems =
 const itemDescription =
     document.getElementById("itemDescription");
 
+// Room 2 elements
+const room2 = document.getElementById("room2");
+const room2Message = document.getElementById("room2Message");
+const bookshelf = document.getElementById("bookshelf");
+const lockedBox = document.getElementById("lockedBox");
+const strangePainting = document.getElementById("strangePainting");
+
 
 // =================================
 // GAME PROGRESS
@@ -47,16 +54,9 @@ let deskSearched = false;
 // INVENTORY DATA
 // =================================
 
-// This array stores everything the player collects.
-
 const inventory = [];
 
-
-// Add a new item to the inventory.
-
 function addItem(name, description) {
-
-    // Prevent collecting the same item twice.
 
     const alreadyCollected = inventory.some(
         item => item.name === name
@@ -66,21 +66,14 @@ function addItem(name, description) {
         return;
     }
 
-    // Store the item.
-
     inventory.push({
         name: name,
         description: description
     });
 
-    // Update the inventory display.
-
     renderInventory();
-
 }
 
-
-// Display all collected items.
 
 function renderInventory() {
 
@@ -92,7 +85,6 @@ function renderInventory() {
             '<p class="empty-inventory">Your inventory is empty.</p>';
 
         return;
-
     }
 
     inventory.forEach(function(item) {
@@ -100,7 +92,6 @@ function renderInventory() {
         const button = document.createElement("button");
 
         button.className = "inventory-item";
-
         button.textContent = item.name;
 
         button.addEventListener("click", function() {
@@ -111,9 +102,7 @@ function renderInventory() {
         });
 
         inventoryItems.appendChild(button);
-
     });
-
 }
 
 
@@ -188,13 +177,10 @@ door.addEventListener("click", function() {
             "The door is already unlocked!";
 
         return;
-
     }
 
     keypadPanel.style.display = "block";
-
     keypadMessage.textContent = "";
-
     codeInput.value = "";
 
 });
@@ -212,7 +198,6 @@ submitCode.addEventListener("click", function() {
             "You haven't discovered the code yet!";
 
         return;
-
     }
 
     if (codeInput.value === "2741") {
@@ -227,6 +212,18 @@ submitCode.addEventListener("click", function() {
 
         message.textContent =
             "You hear a click. The door is finally unlocked!";
+
+        // Close the keypad
+        keypadPanel.style.display = "none";
+
+        // Hide Room 1
+        document.querySelector(".room").style.display = "none";
+
+        // Hide the Room 1 inventory
+        document.getElementById("inventory").style.display = "none";
+
+        // Show Room 2
+        room2.style.display = "block";
 
     } else {
 
@@ -249,24 +246,29 @@ closeKeypad.addEventListener("click", function() {
 });
 
 
-
-
-
+// =================================
 // ROOM 2 INTERACTIONS
+// =================================
 
-const room2Message = document.getElementById("room2Message");
+bookshelf.addEventListener("click", function() {
 
-document.getElementById("bookshelf").addEventListener("click", function () {
     room2Message.textContent =
         "Most of these books are covered in dust. One book seems to be missing.";
+
 });
 
-document.getElementById("lockedBox").addEventListener("click", function () {
+
+lockedBox.addEventListener("click", function() {
+
     room2Message.textContent =
         "The box is locked. You'll need to find its combination.";
+
 });
 
-document.getElementById("strangePainting").addEventListener("click", function () {
+
+strangePainting.addEventListener("click", function() {
+
     room2Message.textContent =
         "The painting shows a clock. The hands appear to point at 3:15.";
+
 });
