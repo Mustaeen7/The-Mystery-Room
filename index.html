@@ -14,8 +14,8 @@
             <p class="tag">CASE FILE #049 // PHANTOM</p>
             <h1>THE MYSTERY ROOM</h1>
             <p class="intro-text">
-                You wake up on cold concrete. The air smells of ozone and old paper. 
-                Something locked you in here—and it didn't want you to leave.
+                You wake up on cold concrete. The air smells of ozone and old paper.
+                Something locked you in here—and your flashlight battery won't last forever.
             </p>
             <button id="startBtn" class="primary-btn">WAKE UP</button>
         </div>
@@ -28,8 +28,15 @@
                 <h2 id="roomTitle">ROOM 01: THE HOLDING CELL</h2>
             </div>
             <div class="hud-stats">
+                <div class="battery-box" title="Flashlight Battery">
+                    <span>🔋</span>
+                    <div class="battery-bar">
+                        <div class="battery-fill" id="batteryFill"></div>
+                    </div>
+                    <span id="batteryText">100%</span>
+                </div>
                 <span id="timerDisplay">00:00</span>
-                <button id="audioToggle" class="icon-btn" title="Toggle Sound">🔊 SOUND ON</button>
+                <button id="audioToggle" class="icon-btn" title="Toggle Sound">🔊 ON</button>
             </div>
         </header>
 
@@ -39,21 +46,20 @@
 
             <!-- ROOM 1 -->
             <section class="scene" id="room1Scene">
-                <div class="wall-crack"></div>
-                <div class="prop painting" id="painting" data-name="Oil Painting">
+                <div class="prop painting" id="painting">
                     <div class="painting-art">
                         <span class="uv-secret" id="uvSecret">2741</span>
                     </div>
                     <span class="prop-label">PAINTING</span>
                 </div>
 
-                <div class="prop door" id="door" data-name="Reinforced Door">
+                <div class="prop door" id="door">
                     <div class="door-window"></div>
                     <div class="keypad-mini" id="doorLockStatus">LOCKED</div>
                     <span class="prop-label">EXIT DOOR</span>
                 </div>
 
-                <div class="prop desk" id="desk" data-name="Oak Desk">
+                <div class="prop desk" id="desk">
                     <div class="drawer"></div>
                     <span class="prop-label">DESK</span>
                 </div>
@@ -61,13 +67,13 @@
 
             <!-- ROOM 2 -->
             <section class="scene hidden" id="room2Scene">
-                <div class="prop bookshelf" id="bookshelf" data-name="Mahogany Bookshelf">
+                <div class="prop bookshelf" id="bookshelf">
                     <div class="books-row"></div>
                     <div class="books-row"></div>
                     <span class="prop-label">BOOKSHELF</span>
                 </div>
 
-                <div class="prop strange-painting" id="strangePainting" data-name="Clock Portrait">
+                <div class="prop strange-painting" id="strangePainting">
                     <div class="clock-face">
                         <div class="hand hour"></div>
                         <div class="hand minute"></div>
@@ -76,14 +82,40 @@
                     <span class="prop-label">CLOCK PORTRAIT</span>
                 </div>
 
-                <div class="prop locked-box" id="lockedBox" data-name="Iron Strongbox">
+                <div class="prop locked-box" id="lockedBox">
                     <div class="box-clasp" id="boxStatus">LOCKED</div>
                     <span class="prop-label">STRONGBOX</span>
                 </div>
 
-                <div class="prop final-door" id="finalDoor" data-name="Vault Hatch">
+                <div class="prop final-door" id="vaultDoor">
                     <div class="wheel"></div>
                     <span class="prop-label">VAULT HATCH</span>
+                </div>
+            </section>
+
+            <!-- ROOM 3 -->
+            <section class="scene hidden" id="room3Scene">
+                <div class="prop cabinet" id="filingCabinet">
+                    <div class="cab-drawer"></div>
+                    <div class="cab-drawer"></div>
+                    <span class="prop-label">FILING CABINET</span>
+                </div>
+
+                <div class="prop fuse-box" id="fuseBox">
+                    <div class="fuse-leds">
+                        <span class="led" id="led0"></span>
+                        <span class="led" id="led1"></span>
+                        <span class="led" id="led2"></span>
+                        <span class="led" id="led3"></span>
+                    </div>
+                    <div class="fuse-label" id="fuseStatus">OFFLINE</div>
+                    <span class="prop-label">BREAKER PANEL</span>
+                </div>
+
+                <div class="prop exit-gate" id="exitGate">
+                    <div class="gate-bars"></div>
+                    <div class="gate-sign" id="gateSign">NO POWER</div>
+                    <span class="prop-label">SURFACE EXIT</span>
                 </div>
             </section>
         </div>
@@ -97,7 +129,7 @@
         <!-- INVENTORY BAR -->
         <section class="inventory-bar">
             <div class="inv-header">
-                <h3>INVENTORY <span class="hint">(Click an item to EQUIP it)</span></h3>
+                <h3>INVENTORY <span class="hint">(Click to EQUIP • Double-click consumables to USE)</span></h3>
                 <span id="equippedBadge">EQUIPPED: NONE</span>
             </div>
             <div id="inventoryItems" class="inv-grid">
@@ -111,7 +143,7 @@
     <div id="keypadModal" class="modal hidden">
         <div class="modal-box" id="keypadBox">
             <h3 id="keypadTitle">SECURITY KEYPAD</h3>
-            <p id="keypadSub">Enter the 4-digit access code.</p>
+            <p id="keypadSub">Enter the 4-digit access code (Keyboard supported).</p>
             <div class="code-display" id="codeDisplay">----</div>
             <div class="numpad">
                 <button class="num-btn" data-num="1">1</button>
@@ -128,7 +160,24 @@
                 <button class="num-btn action-enter" id="submitCode">ENT</button>
             </div>
             <p id="keypadMessage" class="keypad-feedback"></p>
-            <button id="closeKeypad" class="close-btn">STEP BACK</button>
+            <button id="closeKeypad" class="close-btn">STEP BACK (ESC)</button>
+        </div>
+    </div>
+
+    <!-- CIRCUIT BREAKER MODAL (ROOM 3) -->
+    <div id="breakerModal" class="modal hidden">
+        <div class="modal-box">
+            <h3>CIRCUIT BREAKER PANEL</h3>
+            <p>Toggle the 4 switches to match the wiring schematic.</p>
+            <div class="switches-row">
+                <button class="switch-btn" data-idx="0">SW 1<br><span>OFF</span></button>
+                <button class="switch-btn" data-idx="1">SW 2<br><span>OFF</span></button>
+                <button class="switch-btn" data-idx="2">SW 3<br><span>OFF</span></button>
+                <button class="switch-btn" data-idx="3">SW 4<br><span>OFF</span></button>
+            </div>
+            <button id="testPowerBtn" class="primary-btn" style="margin-top:16px; width:100%;">ENGAGE POWER</button>
+            <p id="breakerFeedback" class="keypad-feedback"></p>
+            <button id="closeBreaker" class="close-btn">STEP BACK</button>
         </div>
     </div>
 
@@ -138,7 +187,7 @@
             <p class="tag">CASE SOLVED // ESCAPED</p>
             <h1>YOU SURVIVED</h1>
             <p class="intro-text" id="finalStats">
-                You unlocked the vault hatch and stepped out into the night air.
+                You restored power to the gate and escaped into the night.
             </p>
             <button onclick="location.reload()" class="primary-btn">PLAY AGAIN</button>
         </div>
