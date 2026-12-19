@@ -1,21 +1,44 @@
 The Mystery Room
 
-Yo! Welcome to The Mystery Room - a 2D Escape Room I've made using basic HTML, CSS and JS for Hack Club's Phantom event.
+Hey, this is my little escape room game built for Hack Club Phantom. I didn't use any game engines or external images, just plain HTML, CSS, and JavaScript.
 
-No game engines, no pre-downloaded images or anything of that sort - just pure browser programming and a whole lot of time wasted on watching my computer.
+You wake up stuck in a dark room with a flashlight that slowly loses battery. You have to move your mouse around to see, click on stuff to find clues, and figure out how to get out.
 
-What is the mood?
+The Rooms
 
-You awake in a locked, dark room with no memory whatsoever and a flashlight slowly dying out (literally). Move your cursor around to see in the dark, randomly click objects to find clues, pick up and equip items such as the UV flashlight and hope you don't die of boredom before your battery dies out.
+There are 3 rooms right now:
 
-There are currently 3 rooms to solve:
+Holding Cell: Find a UV light so you can actually read the hidden code on the painting.
 
-The Holding Cell - Find the code of the lock by using the UV flashlight (Trust me, it won't work in regular light).
+Forgotten Study: A clock riddle, a locked box, and a spare 9V battery (double-click it in your inventory when your light starts getting dim).
 
-The Forgotten Study - Solve the clock puzzle, take an extra 9V battery in case you want to keep seeing things, then open the safe.
+Circuit Archive: Flip the breaker switches in the right order to turn the power back on and open the exit gate.
 
-The Circuit Archive - Flip the correct breaker switches according to the schematic in order to open the door and escape.
+Stuff in the game
 
-Cool stuff I added
+Flashlight follows your cursor (and turns purple when you equip the UV light)
 
-Cursor-tracked flashlight beam (Turns purple when you
+Battery slowly drains over time
+
+You can use your actual keyboard for the keypads (numbers, Backspace, Enter, Esc)
+
+Sound effects are made directly with the Web Audio API, so no mp3 files needed
+
+How to play
+
+Just download the repo or clone it:
+
+git clone https://github.com/Mustaeen7/The-Mystery-Room.git
+
+
+Then open index.html in your browser and hit WAKE UP. Click items in your inventory to equip them, and double-click the battery to recharge.
+
+Files
+
+index.html - the page layout and popups
+
+style.css - styling and the flashlight effect
+
+script.js - all the game logic and sound
+
+If something breaks or you find a bug, let me know. Have fun.
