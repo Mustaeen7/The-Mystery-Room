@@ -1,46 +1,21 @@
 The Mystery Room
 
-A 2D escape-room puzzle game built with plain HTML, CSS, and JavaScript. I made this project for Hack Club's Phantom event while leveling up my vanilla web dev skills.
+Yo! Welcome to The Mystery Room - a 2D Escape Room I've made using basic HTML, CSS and JS for Hack Club's Phantom event.
 
-What is it?
+No game engines, no pre-downloaded images or anything of that sort - just pure browser programming and a whole lot of time wasted on watching my computer.
 
-You wake up locked in a dark, cold room with nothing but a flashlight and a few clues scattered around. To escape, you have to search the rooms, equip tools you find, decode hidden messages, and crack the locks standing between you and the exit.
+What is the mood?
 
-Features:
+You awake in a locked, dark room with no memory whatsoever and a flashlight slowly dying out (literally). Move your cursor around to see in the dark, randomly click objects to find clues, pick up and equip items such as the UV flashlight and hope you don't die of boredom before your battery dies out.
 
-Flashlight & Darkness: Move your cursor around to search the room—things stay hidden in the dark until you shine a light on them.
+There are currently 3 rooms to solve:
 
-Equip & Use Items: Collect items in your inventory and click them to equip. Some tools (like the UV flashlight) actually change how you see the room.
+The Holding Cell - Find the code of the lock by using the UV flashlight (Trust me, it won't work in regular light).
 
-Multi-Room Puzzles: Solve clues across two distinct rooms—the Holding Cell and the Forgotten Study—before unlocking the final vault hatch.
+The Forgotten Study - Solve the clock puzzle, take an extra 9V battery in case you want to keep seeing things, then open the safe.
 
-Zero External Assets: All sound effects (beeps, clicks, unlock chimes, and errors) are generated directly in the browser using the Web Audio API. No MP3s or libraries needed.
+The Circuit Archive - Flip the correct breaker switches according to the schematic in order to open the door and escape.
 
-How to Play:
+Cool stuff I added
 
-Clone or download this repo:
-
-git clone https://github.com/Mustaeen7/The-Mystery-Room.git
-
-
-Open index.html in any modern web browser.
-
-Click Wake Up, move your mouse to look around, and click objects to investigate.
-
-Click items in your inventory bar to equip them when you need to use a tool on something in the room.
-
-Built With
-
-HTML5
-
-CSS3 (custom gradients, animations, and responsive layout)
-
-Vanilla JavaScript (DOM manipulation & Web Audio API)
-
-Future Ideas
-
-[ ] Add a third room with a fuse-box puzzle
-
-[ ] Support typing keypad codes with a physical keyboard
-
-[ ] Add a flashlight battery drain mechanic for extra tension
+Cursor-tracked flashlight beam (Turns purple when you
