@@ -1,14 +1,14 @@
 :root {
-    --bg: #090a0f;
-    --panel: #13151f;
-    --border: #2a2e42;
-    --gold: #d6ad73;
-    --gold-dim: #8a6c42;
-    --danger: #e05252;
-    --ok: #4caf50;
+    --bg: #07080c;
+    --panel: #10121b;
+    --border: #272b3e;
+    --gold: #d9b072;
+    --gold-dim: #7f6239;
+    --danger: #e04f4f;
+    --ok: #4cb05a;
     --uv: #9d4edd;
     --text: #e6e8f0;
-    --muted: #7e849c;
+    --muted: #7f869e;
 }
 
 * {
@@ -19,7 +19,7 @@
 }
 
 body {
-    background: var(--bg);
+    background: radial-gradient(circle at 50% 0%, #141724 0%, var(--bg) 70%);
     color: var(--text);
     font-family: 'Courier New', Courier, monospace;
     min-height: 100vh;
@@ -36,7 +36,7 @@ body {
 .overlay {
     position: fixed;
     inset: 0;
-    background: rgba(5, 6, 10, 0.96);
+    background: rgba(4, 5, 9, 0.96);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -45,17 +45,37 @@ body {
 }
 
 .overlay-box {
-    max-width: 520px;
+    max-width: 540px;
     width: 100%;
     background: var(--panel);
     border: 1px solid var(--gold-dim);
     padding: 40px;
     text-align: center;
-    box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.95);
 }
 
 .danger-box {
     border-color: var(--danger);
+}
+
+.intro-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 26px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.intro-controls span {
+    background: #0a0c13;
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+}
+
+.intro-controls strong {
+    color: var(--gold);
 }
 
 .overlay-actions {
@@ -80,14 +100,14 @@ body {
 .overlay-box h1 {
     font-size: 32px;
     letter-spacing: 6px;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
 }
 
 .intro-text {
     color: var(--muted);
     line-height: 1.6;
-    margin-bottom: 30px;
-    font-size: 15px;
+    margin-bottom: 24px;
+    font-size: 14px;
 }
 
 .primary-btn {
@@ -104,7 +124,7 @@ body {
 }
 
 .primary-btn:hover {
-    background: #ecc48b;
+    background: #edc88d;
     transform: translateY(-2px);
 }
 
@@ -120,7 +140,7 @@ body {
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     padding: 0 4px;
 }
 
@@ -212,11 +232,22 @@ body {
 
 .viewport {
     position: relative;
-    height: 410px;
-    background: radial-gradient(circle at 50% 30%, #242129 0%, #111015 100%);
+    height: 430px;
+    background: radial-gradient(circle at 50% 22%, #2b2732 0%, #141219 55%, #0c0b10 100%);
     border: 3px solid var(--border);
     overflow: hidden;
     cursor: crosshair;
+    box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.9), 0 12px 40px rgba(0, 0, 0, 0.65);
+}
+
+.film-grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 23;
+    opacity: 0.06;
+    background-image: radial-gradient(#fff 1px, transparent 0);
+    background-size: 4px 4px;
 }
 
 .scanlines {
@@ -231,6 +262,79 @@ body {
         transparent 1px,
         transparent 3px
     );
+}
+
+.vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 21;
+    box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.85);
+}
+
+/* Stalker Silhouette */
+.stalker {
+    position: absolute;
+    bottom: 36px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.75);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+    filter: blur(0.4px);
+}
+
+.stalker.stage-1 {
+    opacity: 0.45;
+    transform: translateX(-50%) scale(0.85);
+}
+
+.stalker.stage-2 {
+    opacity: 0.8;
+    transform: translateX(-50%) scale(1.02);
+}
+
+.stalker.hidden-away {
+    opacity: 0 !important;
+    transform: translateX(-50%) scale(0.7);
+}
+
+.stalker-head {
+    width: 44px;
+    height: 54px;
+    border-radius: 50% 50% 42% 42%;
+    background: #050508;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 0 18px rgba(0, 0, 0, 0.9);
+}
+
+.stalker-eye {
+    width: 6px;
+    height: 4px;
+    border-radius: 50%;
+    background: #ff4444;
+    box-shadow: 0 0 10px #ff2222;
+    animation: blinkEye 3.2s infinite;
+}
+
+.stalker-body {
+    width: 96px;
+    height: 150px;
+    margin-top: -6px;
+    background: linear-gradient(180deg, #050508 0%, transparent 100%);
+    border-radius: 40% 40% 0 0;
+}
+
+@keyframes blinkEye {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(0.1); }
 }
 
 .flashlight-layer {
@@ -264,6 +368,27 @@ body {
     animation: fadeBlack 0.45s ease-out forwards;
 }
 
+/* Cinematic subtitle bar inside viewport */
+.subtitle-bar {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 26;
+    background: rgba(5, 6, 10, 0.78);
+    border: 1px solid rgba(217, 176, 114, 0.35);
+    padding: 5px 14px;
+    max-width: 90%;
+    pointer-events: none;
+}
+
+#subtitleText {
+    color: #f4e6cc;
+    font-size: 12px;
+    letter-spacing: 0.6px;
+    text-align: center;
+}
+
 @keyframes fadeBlack {
     0% { opacity: 1; }
     100% { opacity: 0; }
@@ -278,18 +403,32 @@ body {
     position: relative;
     width: 100%;
     height: 100%;
-    border-bottom: 36px solid #1b1920;
+    border-bottom: 36px solid #17151c;
     z-index: 5;
 }
+
+.wall-pipe {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 14px;
+    background: linear-gradient(90deg, #1b1d24, #323642, #15171d);
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+.pipe-left { left: 18px; }
+.pipe-right { right: 18px; }
 
 .prop {
     position: absolute;
     cursor: pointer;
-    transition: transform 0.2s, filter 0.2s;
+    transition: transform 0.2s, filter 0.2s, box-shadow 0.2s;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
 }
 
 .prop:hover {
@@ -303,7 +442,7 @@ body {
     font-size: 11px;
     letter-spacing: 2px;
     color: var(--gold);
-    background: rgba(0, 0, 0, 0.8);
+    background: rgba(0, 0, 0, 0.85);
     padding: 2px 6px;
     opacity: 0;
     transition: opacity 0.2s;
@@ -668,9 +807,9 @@ body {
     gap: 10px;
     background: var(--panel);
     border: 1px solid var(--border);
-    padding: 15px 18px;
+    padding: 14px 18px;
     margin-top: 12px;
-    min-height: 56px;
+    min-height: 54px;
 }
 
 .cursor {
@@ -680,15 +819,15 @@ body {
 
 #message {
     color: #f0dfbe;
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.4;
 }
 
 .inventory-bar {
     background: var(--panel);
     border: 1px solid var(--border);
-    padding: 16px 18px;
-    margin-top: 12px;
+    padding: 14px 18px;
+    margin-top: 10px;
 }
 
 .inv-header {
@@ -697,19 +836,13 @@ body {
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 
 .inv-header h3 {
-    font-size: 14px;
+    font-size: 13px;
     color: var(--gold);
     letter-spacing: 2px;
-}
-
-.hint {
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: normal;
 }
 
 #equippedBadge {
@@ -724,7 +857,7 @@ body {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    min-height: 42px;
+    min-height: 40px;
     align-items: center;
 }
 
@@ -737,7 +870,7 @@ body {
     background: #1d202e;
     border: 1px solid var(--border);
     color: var(--text);
-    padding: 9px 14px;
+    padding: 8px 14px;
     font-family: inherit;
     font-size: 13px;
     cursor: pointer;
@@ -756,7 +889,7 @@ body {
 }
 
 .inv-footer {
-    margin-top: 12px;
+    margin-top: 10px;
     padding-top: 10px;
     border-top: 1px solid var(--border);
     display: flex;
@@ -769,6 +902,19 @@ body {
 #itemDescription {
     color: var(--muted);
     font-size: 13px;
+}
+
+.subtitle-controls {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(127, 134, 158, 0.25);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.subtitle-controls span {
+    color: #c5cbe0;
 }
 
 .use-btn {

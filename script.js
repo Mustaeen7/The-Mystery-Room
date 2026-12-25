@@ -133,6 +133,8 @@ const viewport = document.getElementById("viewport");
 const flashlight = document.getElementById("flashlight");
 const presenceFlash = document.getElementById("presenceFlash");
 const roomFade = document.getElementById("roomFade");
+const stalkerEl = document.getElementById("stalker");
+const subtitleText = document.getElementById("subtitleText");
 const messageEl = document.getElementById("message");
 const inventoryItemsEl = document.getElementById("inventoryItems");
 const itemDescEl = document.getElementById("itemDescription");
@@ -164,6 +166,23 @@ document.getElementById("clockHour").style.transform = `translateX(-50%) rotate(
 document.getElementById("clockMinute").style.transform = `translateX(-50%) rotate(${minuteDeg}deg)`;
 document.getElementById("clockSecond").style.transform = `translateX(-50%) rotate(${decoySecondDeg}deg)`;
 
+function setSubtitle(text) {
+    subtitleText.textContent = `[ ${text} ]`;
+}
+
+function updateStalker() {
+    stalkerEl.classList.remove("stage-1", "stage-2", "hidden-away");
+    if (!state.lightOn) {
+        stalkerEl.classList.add("hidden-away");
+        return;
+    }
+    if (state.threat >= 75 || state.strikes >= 2) {
+        stalkerEl.classList.add("stage-2");
+    } else if (state.threat >= 45 || state.strikes === 1) {
+        stalkerEl.classList.add("stage-1");
+    }
+}
+
 function triggerRoomFade() {
     roomFade.classList.remove("hidden");
     roomFade.style.animation = "none";
@@ -179,11 +198,15 @@ function toggleLight() {
     lightToggleBtn.textContent = state.lightOn ? "🔦 ON" : "🌑 OFF";
     lightToggleBtn.classList.toggle("off", !state.lightOn);
     updateFlashlight();
-    narrate(
-        state.lightOn
-            ? "Flashlight back on."
-            : "Light killed. Stay still—noise drops much faster in the dark."
-    );
+    updateStalker();
+
+    if (state.lightOn) {
+        setSubtitle("Move your cursor to search. Click props to inspect.");
+        narrate("Flashlight back on.");
+    } else {
+        setSubtitle("Hiding in the dark — noise drops rapidly. Press F to turn light back on.");
+        narrate("Light killed. Stay still—something loses track of you in the dark.");
+    }
 }
 
 lightToggleBtn.addEventListener("click", toggleLight);
@@ -223,6 +246,7 @@ document.getElementById("startBtn").addEventListener("click", () => {
     sfx.init();
     sfx.unlock();
     document.getElementById("introOverlay").classList.add("hidden");
+    setSubtitle("Search the DESK first to find tools and clues.");
     narrate("You are locked in a cold cell. Search the desk and walls before your light fails.");
 
     state.timerId = setInterval(() => {
@@ -242,9 +266,13 @@ document.getElementById("startBtn").addEventListener("click", () => {
             const cool = state.lightOn ? 1.5 : 5.5;
             state.threat = Math.max(0, state.threat - cool);
             updateThreatUI();
-            if (state.threat >= 75) sfx.tick();
+            if (state.threat >= 75) {
+                sfx.tick();
+                if (state.lightOn) setSubtitle("It sees your light! Press F to hide.");
+            }
         }
 
+        updateStalker();
         updateBatteryUI();
         updateFlashlight();
     }, 1000);
@@ -271,6 +299,7 @@ function addThreat(amount, reason = "") {
     state.threat = Math.min(100, state.threat + amount);
     state.mistakes++;
     updateThreatUI();
+    updateStalker();
 
     presenceFlash.classList.remove("hidden");
     void presenceFlash.offsetWidth;
@@ -291,9 +320,11 @@ function addThreat(amount, reason = "") {
         updateThreatUI();
         updateBatteryUI();
         updateFlashlight();
+        updateStalker();
         viewport.classList.remove("shake");
         void viewport.offsetWidth;
         viewport.classList.add("shake");
+        setSubtitle("STRIKE! Press F immediately to kill your light and stay quiet.");
         narrate(`STRIKE ${state.strikes}/3! Something slammed the door (-12% battery). Kill your light (F)!`);
     } else if (reason) {
         narrate(reason);
@@ -304,7 +335,7 @@ function updateThreatUI() {
     const pct = Math.round(state.threat);
     const fill = document.getElementById("threatFill");
     fill.style.width = `${pct}%`;
-    fill.style.background = pct < 40 ? "#d6ad73" : pct < 75 ? "#ffb74d" : "#e05252";
+    fill.style.background = pct < 40 ? "#d9b072" : pct < 75 ? "#ffb74d" : "#e04f4f";
     document.getElementById("threatText").textContent = `${pct}%`;
 }
 
@@ -312,7 +343,7 @@ function updateBatteryUI() {
     const pct = Math.round(state.battery);
     const fill = document.getElementById("batteryFill");
     fill.style.width = `${pct}%`;
-    fill.style.background = pct > 50 ? "#4caf50" : pct > 25 ? "#ffb74d" : "#e05252";
+    fill.style.background = pct > 50 ? "#4cb05a" : pct > 25 ? "#ffb74d" : "#e04f4f";
     document.getElementById("batteryText").textContent = `${pct}%`;
 }
 
@@ -467,6 +498,7 @@ document.getElementById("desk").addEventListener("click", () => {
         addItem("UV Flashlight", "Blacklight torch. Reveals hidden ink, drains battery faster.");
         addItem("Folded Note", "Note: 'What is invisible in normal light speaks clearly under violet.'");
         logClue("ROOM 01 — FOLDED NOTE", "What is invisible in normal light speaks clearly under violet.");
+        setSubtitle("Equip UV Flashlight from inventory, then click the PAINTING.");
         narrate("You pried open the desk drawer. Found a UV Flashlight and a Folded Note.");
     } else {
         sfx.click();
@@ -479,9 +511,11 @@ document.getElementById("painting").addEventListener("click", () => {
         document.getElementById("uvSecret").classList.add("revealed");
         logClue("ROOM 01 — UV PAINTING CODE", `Glowing digits beneath the canvas: ${run.room1Code}`);
         sfx.unlock();
+        setSubtitle(`Code revealed: ${run.room1Code}. Click EXIT DOOR to enter it.`);
         narrate(`Under the UV beam, glowing purple digits show up: ${run.room1Code}.`);
     } else {
         sfx.click();
+        setSubtitle("Equip UV Flashlight in your inventory first.");
         narrate("An old oil painting. Smudges cover the canvas, unreadable without UV light.");
     }
 });
@@ -493,6 +527,7 @@ document.getElementById("door").addEventListener("click", () => {
         document.getElementById("room1Scene").classList.add("hidden");
         document.getElementById("room2Scene").classList.remove("hidden");
         document.getElementById("roomTitle").textContent = "ROOM 02: THE FORGOTTEN STUDY";
+        setSubtitle("Check the BOOKSHELF and CLOCK PORTRAIT to open the STRONGBOX.");
         narrate("You stepped into a dusty study. A strongbox sits beside the vault hatch.");
         return;
     }
@@ -505,6 +540,7 @@ document.getElementById("bookshelf").addEventListener("click", () => {
         addItem("Torn Page", "Riddle: 'Ignore the red hand of urgency. Read the hour and minute where time froze.'");
         addItem("9V Battery", "Fresh lithium battery. Equip and click USE (or double-click).", true);
         logClue("ROOM 02 — TORN PAGE", "Ignore the red hand. Read HHMM from the frozen gold hands.");
+        setSubtitle("Inspect the CLOCK PORTRAIT to read the gold hands (HHMM).");
         narrate("Found a Torn Page and a spare 9V Battery behind the books.");
     } else {
         sfx.click();
@@ -516,6 +552,7 @@ document.getElementById("strangePainting").addEventListener("click", () => {
     sfx.click();
     const minStr = String(run.clockMinute).padStart(2, "0");
     logClue("ROOM 02 — CLOCK PORTRAIT", `Gold hands sit at ${run.clockHour}:${minStr}. Red hand is a decoy.`);
+    setSubtitle(`Enter ${run.clockCode} on the STRONGBOX.`);
     narrate(`A clock portrait. Gold hands sit around ${run.clockHour}:${minStr}; the red hand is a decoy.`);
 });
 
@@ -534,6 +571,7 @@ document.getElementById("vaultDoor").addEventListener("click", () => {
         document.getElementById("room2Scene").classList.add("hidden");
         document.getElementById("room3Scene").classList.remove("hidden");
         document.getElementById("roomTitle").textContent = "ROOM 03: THE CIRCUIT ARCHIVE";
+        setSubtitle("Search the FILING CABINET for the breaker schematic.");
         narrate("You climbed into an electrical archive. The exit gate has no power.");
         return;
     }
@@ -543,6 +581,7 @@ document.getElementById("vaultDoor").addEventListener("click", () => {
         state.vaultUnlocked = true;
         document.getElementById("vaultWheel").classList.add("spun");
         removeItem("Vault Key");
+        setSubtitle("Vault unlocked! Click VAULT HATCH again to enter Room 3.");
         narrate("The brass key turns and the wheel spins free. Click the Vault Hatch to enter Room 3.");
     } else {
         sfx.error();
@@ -556,6 +595,7 @@ document.getElementById("filingCabinet").addEventListener("click", () => {
         document.getElementById("cabDrawerTop").classList.add("open");
         addItem("Wiring Schematic", `Blueprint: set breakers to ${schematicText}.`);
         logClue("ROOM 03 — WIRING SCHEMATIC", `Set breakers SW1-SW4 to: ${schematicText}`);
+        setSubtitle(`Open BREAKER PANEL and set switches to: ${schematicText}`);
         narrate("Found a laminated Wiring Schematic in the cabinet.");
     } else {
         sfx.click();
@@ -597,6 +637,7 @@ document.getElementById("testPowerBtn").addEventListener("click", () => {
         gateSign.textContent = "UNLOCKED";
         gateSign.classList.add("powered");
         document.getElementById("gateBars").classList.add("open");
+        setSubtitle("Power restored! Click SURFACE EXIT to escape.");
         narrate("Generators came online. Power is back on the Surface Exit.");
     } else {
         sfx.error();
@@ -674,6 +715,7 @@ function submitDigits() {
             status.textContent = "OPEN";
             status.classList.add("unlocked");
             keypadModal.classList.add("hidden");
+            setSubtitle("Door unlocked! Click EXIT DOOR again to enter Room 2.");
             narrate("ACCESS GRANTED. Click the Exit Door to move on.");
         } else {
             triggerWrongCode();
@@ -686,6 +728,7 @@ function submitDigits() {
             document.getElementById("lockedBox").classList.add("opened");
             keypadModal.classList.add("hidden");
             addItem("Vault Key", "Heavy brass key. Equip it to unlock the Vault Hatch.");
+            setSubtitle("Equip Vault Key, then click VAULT HATCH.");
             narrate("The strongbox popped open. Inside was a Vault Key.");
         } else {
             triggerWrongCode();

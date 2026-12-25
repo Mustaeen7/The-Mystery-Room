@@ -14,9 +14,14 @@
             <h1>THE MYSTERY ROOM</h1>
             <p class="intro-text">
                 You wake up on cold concrete. The air smells of ozone and old paper.
-                Something locked you in here, and it listens when you mess up.
-                Press <strong>F</strong> to kill your light and hide when noise climbs.
+                Something locked you in here—and when noise climbs, it watches you from the dark.
             </p>
+            <div class="intro-controls">
+                <span><strong>MOUSE</strong> Flashlight</span>
+                <span><strong>F</strong> Kill Light / Hide</span>
+                <span><strong>J</strong> Case Log</span>
+                <span><strong>P</strong> Pause</span>
+            </div>
             <button id="startBtn" class="primary-btn">WAKE UP</button>
         </div>
     </div>
@@ -52,12 +57,32 @@
         </header>
 
         <div class="viewport" id="viewport">
+            <div class="film-grain"></div>
             <div class="scanlines"></div>
+            <div class="vignette"></div>
+
+            <!-- The Stalker Silhouette -->
+            <div class="stalker" id="stalker">
+                <div class="stalker-head">
+                    <span class="stalker-eye"></span>
+                    <span class="stalker-eye"></span>
+                </div>
+                <div class="stalker-body"></div>
+            </div>
+
             <div class="flashlight-layer" id="flashlight"></div>
             <div class="presence-flash hidden" id="presenceFlash"></div>
             <div class="room-fade hidden" id="roomFade"></div>
 
+            <!-- In-game Subtitle Instructions -->
+            <div class="subtitle-bar" id="subtitleBar">
+                <p id="subtitleText">[ Move your cursor to search the dark. Click glowing props to inspect. ]</p>
+            </div>
+
             <section class="scene" id="room1Scene">
+                <div class="wall-pipe pipe-left"></div>
+                <div class="wall-pipe pipe-right"></div>
+
                 <div class="prop painting" id="painting">
                     <div class="painting-art">
                         <span class="uv-secret" id="uvSecret">----</span>
@@ -78,6 +103,7 @@
             </section>
 
             <section class="scene hidden" id="room2Scene">
+                <div class="wall-pipe pipe-left"></div>
                 <div class="prop bookshelf" id="bookshelf">
                     <div class="books-row"></div>
                     <div class="books-row"></div>
@@ -111,6 +137,7 @@
             </section>
 
             <section class="scene hidden" id="room3Scene">
+                <div class="wall-pipe pipe-right"></div>
                 <div class="prop cabinet" id="filingCabinet">
                     <div class="cab-drawer" id="cabDrawerTop"></div>
                     <div class="cab-drawer"></div>
@@ -143,7 +170,7 @@
 
         <section class="inventory-bar">
             <div class="inv-header">
-                <h3>INVENTORY <span class="hint">(Click to EQUIP • Press USE on consumables • F to hide)</span></h3>
+                <h3>INVENTORY</h3>
                 <span id="equippedBadge">EQUIPPED: NONE</span>
             </div>
             <div id="inventoryItems" class="inv-grid">
@@ -153,6 +180,9 @@
                 <p id="itemDescription">Select an item to inspect or equip it for use on objects.</p>
                 <button id="useItemBtn" class="use-btn hidden">USE ITEM</button>
             </div>
+            <p class="subtitle-controls">
+                Subtitles: <span>Click item to equip</span> • <span>Double-click battery to recharge</span> • <span>F to hide in the dark</span> • <span>J for clues</span> • <span>P to pause</span>
+            </p>
         </section>
     </main>
 
@@ -207,14 +237,10 @@
         </div>
     </div>
 
-    <div id="pauseOverlay" class="overlay hidden">
+    <div id="pauseOverlay" class="ovetextrlay hidden">
         <div class="overlay-box">
             <p class="tag">SIMULATION SUSPENDED</p>
-            <h1>PAUSED</h1>
-            <p class="intro-text">
-                Timer, battery drain, and noise decay are stopped.
-            </p>
-            <div class="overlay-actions">
+            <h1>PAUSED</hverlay-actions">
                 <button id="resumeBtn" class="primary-btn">RESUME</button>
                 <button id="pauseJournalBtn" class="close-btn">CASE JOURNAL</button>
                 <button id="restartBtn" class="close-btn">NEW SEED</button>
@@ -223,10 +249,14 @@
     </div>
 
     <div id="gameOverOverlay" class="overlay hidden">
-        <div class="overlay-box danger-box">
+      <div class="overlay-box 1>
+            <p class="intro-text">
+                Timer, battery drain, and noise decay are stopped.
+            </p>
+            <div class="odanger-box">
             <p class="tag danger-tag">SIGNAL LOST // COMPROMISED</p>
             <h1>IT FOUND YOU</h1>
-            <p class="intro-text" id="gameOverStats">
+            <p class="intro-" id="gameOverStats">
                 Too much noise drew it straight to your cell.
             </p>
             <div class="overlay-actions">
