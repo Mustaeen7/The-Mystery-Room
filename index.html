@@ -13,8 +13,7 @@
             <p class="tag" id="caseTag">CASE FILE #049 // PHANTOM</p>
             <h1>THE MYSTERY ROOM</h1>
             <p class="intro-text">
-                You wake up on cold concrete. The air smells of ozone and old paper.
-                Something locked you in here—and when noise climbs, it watches you from the dark.
+                Six locked sectors stand between you and the surface. Every mistake feeds the stalker—and the deeper you go, the less forgiving the locks become.
             </p>
             <div class="intro-controls">
                 <span><strong>MOUSE</strong> Flashlight</span>
@@ -61,7 +60,6 @@
             <div class="scanlines"></div>
             <div class="vignette"></div>
 
-            <!-- The Stalker Silhouette -->
             <div class="stalker" id="stalker">
                 <div class="stalker-head">
                     <span class="stalker-eye"></span>
@@ -74,11 +72,11 @@
             <div class="presence-flash hidden" id="presenceFlash"></div>
             <div class="room-fade hidden" id="roomFade"></div>
 
-            <!-- In-game Subtitle Instructions -->
             <div class="subtitle-bar" id="subtitleBar">
                 <p id="subtitleText">[ Move your cursor to search the dark. Click glowing props to inspect. ]</p>
             </div>
 
+            <!-- ROOM 01 -->
             <section class="scene" id="room1Scene">
                 <div class="wall-pipe pipe-left"></div>
                 <div class="wall-pipe pipe-right"></div>
@@ -102,6 +100,7 @@
                 </div>
             </section>
 
+            <!-- ROOM 02 -->
             <section class="scene hidden" id="room2Scene">
                 <div class="wall-pipe pipe-left"></div>
                 <div class="prop bookshelf" id="bookshelf">
@@ -136,6 +135,7 @@
                 </div>
             </section>
 
+            <!-- ROOM 03 -->
             <section class="scene hidden" id="room3Scene">
                 <div class="wall-pipe pipe-right"></div>
                 <div class="prop cabinet" id="filingCabinet">
@@ -155,6 +155,74 @@
                     <span class="prop-label">BREAKER PANEL</span>
                 </div>
 
+                <div class="prop exit-gate" id="exitGateRoom3">
+                    <div class="gate-bars" id="gateBars3"></div>
+                    <div class="gate-sign" id="gateSign3">LOCKED</div>
+                    <span class="prop-label">ARCHIVE BULKHEAD</span>
+                </div>
+            </section>
+
+            <!-- ROOM 04: CIPHER VAULT -->
+            <section class="scene hidden" id="room4Scene">
+                <div class="wall-pipe pipe-left"></div>
+                <div class="prop ledger-rack" id="cipherLedger">
+                    <div class="ledger-page">Σ / Δ</div>
+                    <span class="prop-label">CIPHER LEDGER</span>
+                </div>
+
+                <div class="prop tuner-console" id="tunerConsole">
+                    <div class="tuner-readout" id="tunerReadout">UV REQ</div>
+                    <span class="prop-label">HARMONIC PLATE</span>
+                </div>
+
+                <div class="prop vault-lock" id="cipherDoor">
+                    <div class="keypad-mini" id="cipherLockStatus">4-DIG</div>
+                    <span class="prop-label">CIPHER DOOR</span>
+                </div>
+            </section>
+
+            <!-- ROOM 05: FREQUENCY RELAY -->
+            <section class="scene hidden" id="room5Scene">
+                <div class="wall-pipe pipe-right"></div>
+                <div class="prop scope-unit" id="relayManifest">
+                    <div class="scope-wave"></div>
+                    <span class="prop-label">PHASE MANIFEST</span>
+                </div>
+
+                <div class="prop relay-rack" id="relayRack">
+                    <div class="fuse-leds">
+                        <span class="led" id="rled0"></span>
+                        <span class="led" id="rled1"></span>
+                        <span class="led" id="rled2"></span>
+                        <span class="led" id="rled3"></span>
+                        <span class="led" id="rled4"></span>
+                    </div>
+                    <div class="fuse-label" id="relayStatus">5-BUS OFF</div>
+                    <span class="prop-label">RELAY MATRIX</span>
+                </div>
+
+                <div class="prop exit-gate" id="exitGateRoom5">
+                    <div class="gate-bars" id="gateBars5"></div>
+                    <div class="gate-sign" id="gateSign5">LOCKED</div>
+                    <span class="prop-label">CORE PASSAGE</span>
+                </div>
+            </section>
+
+            <!-- ROOM 06: CORE AIRLOCK -->eft"></div>
+                <div class="wall-pipe pipe-right"></div>
+
+            <section class="scene hidden" id="room6Scene">
+                <div class="wall-pipe pipe-l
+                <div class="prop manifest-terminal" id="coreTerminal">
+                    <div class="terminal-uv" id="coreUvCode">----</div>
+                    <span class="prop-label">OVERRIDE CONSOLE</span>
+                </div>
+
+                <div class="prop airlock-keypad" id="coreKeypadProp">
+                    <div class="keypad-mini" id="coreStageStatus">STAGE 1/2</div>
+                    <span class="prop-label">PURGE LOCK</span>
+                </div>
+
                 <div class="prop exit-gate" id="exitGate">
                     <div class="gate-bars" id="gateBars"></div>
                     <div class="gate-sign" id="gateSign">NO POWER</div>
@@ -168,10 +236,10 @@
             <p id="message">It's pitch black. Move your cursor to search the dark...</p>
         </div>
 
-        <section class="inventory-bar">
+        <section class="inventory-bar">Q
             <div class="inv-header">
                 <h3>INVENTORY</h3>
-                <span id="equippedBadge">EQUIPPED: NONE</span>
+                <span id="equippedBadge">EUIPPED: NONE</span>
             </div>
             <div id="inventoryItems" class="inv-grid">
                 <p class="empty-inventory">No items collected yet.</p>
@@ -212,14 +280,9 @@
 
     <div id="breakerModal" class="modal hidden">
         <div class="modal-box" id="breakerBox">
-            <h3>CIRCUIT BREAKER PANEL</h3>
-            <p>Toggle the 4 switches to match the wiring schematic.</p>
-            <div class="switches-row">
-                <button class="switch-btn" data-idx="0">SW 1<br><span>OFF</span></button>
-                <button class="switch-btn" data-idx="1">SW 2<br><span>OFF</span></button>
-                <button class="switch-btn" data-idx="2">SW 3<br><span>OFF</span></button>
-                <button class="switch-btn" data-idx="3">SW 4<br><span>OFF</span></button>
-            </div>
+            <h3 id="breakerTitle">CIRCUIT BREAKER PANEL</h3>
+            <p id="breakerSub">Toggle the switches to match the wiring schematic.</p>
+            <div class="switches-row" id="switchesRow"></div>
             <button id="testPowerBtn" class="primary-btn" style="margin-top:16px; width:100%;">ENGAGE POWER</button>
             <p id="breakerFeedback" class="keypad-feedback"></p>
             <button id="closeBreaker" class="close-btn">STEP BACK (ESC)</button>
@@ -237,10 +300,12 @@
         </div>
     </div>
 
-    <div id="pauseOverlay" class="ovetextrlay hidden">
+    <div id="pauseOverlay" class="overlay hidden">
         <div class="overlay-box">
             <p class="tag">SIMULATION SUSPENDED</p>
-            <h1>PAUSED</hverlay-actions">
+            <h1>PAUSED</h1>
+            <p class="intro-text">Timer, battery drain, stalker pulse, and noise decay are stopped.</p>
+            <div class="overlay-actions">
                 <button id="resumeBtn" class="primary-btn">RESUME</button>
                 <button id="pauseJournalBtn" class="close-btn">CASE JOURNAL</button>
                 <button id="restartBtn" class="close-btn">NEW SEED</button>
@@ -249,18 +314,13 @@
     </div>
 
     <div id="gameOverOverlay" class="overlay hidden">
-      <div class="overlay-box 1>
-            <p class="intro-text">
-                Timer, battery drain, and noise decay are stopped.
-            </p>
-            <div class="odanger-box">
+        <div class="overlay-box danger-box">
             <p class="tag danger-tag">SIGNAL LOST // COMPROMISED</p>
             <h1>IT FOUND YOU</h1>
-            <p class="intro-" id="gameOverStats">
-                Too much noise drew it straight to your cell.
-            </p>
+            <p class="intro-text" id="gameOverStats">Too much noise drew it straight to your cell.</p>
             <div class="overlay-actions">
-                <button id="retrySeedBtn" class="primary-btn">RETRY SEED</button>
+                <button id="replaySeedFailBtn" class="primary-btn">REPLAY SEED</button>
+                <button id="shareSeedFailBtn" class="close-btn">SHARE SEED URL</button>
                 <button id="newSeedFailBtn" class="close-btn">NEW SEED</button>
             </div>
         </div>
@@ -270,12 +330,12 @@
         <div class="overlay-box">
             <p class="tag" id="victoryTag">CASE SOLVED // RANK S</p>
             <h1>YOU SURVIVED</h1>
-            <p class="intro-text" id="finalStats">
-                You restored power to the gate and escaped into the night.
-            </p>
+            <p class="intro-text" id="finalStats">You cleared all six sectors and reached the surface.</p>
             <div class="overlay-actions">
                 <button id="copySummaryBtn" class="close-btn">COPY RUN SUMMARY</button>
-                <button onclick="location.reload()" class="primary-btn">NEW SEED</button>
+                <button id="replaySeedWinBtn" class="close-btn">REPLAY SEED</button>
+                <button id="shareSeedWinBtn" class="close-btn">SHARE SEED URL</button>
+                <button onclick="location.href=location.pathname" class="primary-btn">NEW SEED</button>
             </div>
         </div>
     </div>

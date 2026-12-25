@@ -4,6 +4,8 @@ class SoundEngine {
         this.enabled = true;
         this.droneOsc = null;
         this.droneGain = null;
+        this.pulseTimer = null;
+        this.pulseStage = 0;
     }
 
     init() {
@@ -34,6 +36,7 @@ class SoundEngine {
         if (this.droneGain && this.ctx) {
             this.droneGain.gain.setTargetAtTime(on ? 0.02 : 0, this.ctx.currentTime, 0.1);
         }
+        if (!on) this.stopPulse();
     }
 
     tone(freq, type = "sine", dur = 0.15, vol = 0.1) {
@@ -48,6 +51,38 @@ class SoundEngine {
         gain.connect(this.ctx.destination);
         osc.start();
         osc.stop(this.ctx.currentTime + dur);
+    }
+
+    updateStalkerPulse(stage, active) {
+        if (!active || !this.enabled || stage <= 0) {
+            this.stopPulse();
+            return;
+        }
+        if (this.pulseTimer && this.pulseStage === stage) return;
+        this.stopPulse();
+        this.pulseStage = stage;
+
+        const intervalMs = stage >= 2 ? 460 : 880;
+        const beat = () => {
+            if (!this.enabled || !this.ctx) return;
+            const vol = stage >= 2 ? 0.14 : 0.07;
+            this.tone(stage >= 2 ? 64 : 52, "sine", 0.11, vol);
+            setTimeout(() => {
+                if (this.enabled && this.ctx && this.pulseTimer) {
+                    this.tone(stage >= 2 ? 50 : 44, "triangle", 0.13, vol * 0.85);
+                }
+            }, 130);
+        };
+        beat();
+        this.pulseTimer = setInterval(beat, intervalMs);
+    }
+
+    stopPulse() {
+        if (this.pulseTimer) {
+            clearInterval(this.pulseTimer);
+            this.pulseTimer = null;
+        }
+        this.pulseStage = 0;
     }
 
     click() { this.tone(520, "triangle", 0.06, 0.08); }
@@ -83,25 +118,51 @@ function makeRunSeed(forcedSeed) {
     const clockCode =
         String(clockHour).padStart(2, "0") + String(clockMinute).padStart(2, "0");
 
-    const breakerTarget = [
+    const breaker3 = [
         Boolean(seed & 1),
         Boolean(seed & 2),
         Boolean(seed & 4),
         Boolean(seed & 8),
     ];
-    if (breakerTarget.every(Boolean)) breakerTarget[1] = false;
-    if (breakerTarget.every((v) => !v)) {
-        breakerTarget[0] = true;
-        breakerTarget[2] = true;
+    if (breaker3.every(Boolean)) breaker3[1] = false;
+    if (breaker3.every((v) => !v)) {
+        breaker3[0] = true;
+        breaker3[2] = true;
     }
 
-    return { seed, room1Code, clockHour, clockMinute, clockCode, breakerTarget };
+    const baseSum = ((seed % 7) + 2) * 3 + ((seed >> 2) % 9);
+    const cipherCode = String(1000 + ((seed * 7 + baseSum * 13) % 8999));
+
+    const relay5 = [0, 1, 2, 3, 4].map((i) => Boolean((seed >> (i + 4)) & 1));
+    if (relay5.every(Boolean)) relay5[2] = false;
+    if (relay5.every((v) => !v)) {
+        relay5[0] = true;
+        relay5[4] = true;
+    }
+
+    const corePurgeCode = String(1000 + ((seed * 19 + 421) % 8999));
+
+    return {
+        seed,
+        room1Code,
+        clockHour,
+        clockMinute,
+        clockCode,
+        breaker3,
+        baseSum,
+        cipherCode,
+        relay5,
+        corePurgeCode,
+    };
 }
 
 const params = new URLSearchParams(window.location.search);
 const parsedSeed = Number(params.get("seed"));
 const run = makeRunSeed(parsedSeed >= 100000 && parsedSeed <= 999999 ? parsedSeed : null);
-const schematicText = run.breakerTarget.map((on) => (on ? "ON" : "OFF")).join(" - ");
+
+const fmtSwitches = (arr) => arr.map((on) => (on ? "ON" : "OFF")).join(" - ");
+const schematic3Text = fmtSwitches(run.breaker3);
+const schematic5Text = fmtSwitches(run.relay5);
 
 const state = {
     seconds: 0,
@@ -115,8 +176,10 @@ const state = {
     mouseX: 400,
     mouseY: 200,
     timerId: null,
+    fadeTimer: null,
     equippedItem: null,
     activeLock: null,
+    activeBreaker: null,
     enteredCode: "",
     deskSearched: false,
     room1Unlocked: false,
@@ -124,7 +187,15 @@ const state = {
     boxUnlocked: false,
     vaultUnlocked: false,
     cabinetSearched: false,
-    switches: [false, false, false, false],
+    breaker3State: [false, false, false, false],
+    room3Powered: false,
+    ledgerRead: false,
+    cipherUnlocked: false,
+    manifestRead: false,
+    relay5State: [false, false, false, false, false],
+    room5Powered: false,
+    coreUvRevealed: false,
+    corePurged: false,
     powerRestored: false,
     journal: [],
 };
@@ -148,6 +219,7 @@ const codeDisplay = document.getElementById("codeDisplay");
 const keypadMessage = document.getElementById("keypadMessage");
 const breakerModal = document.getElementById("breakerModal");
 const breakerBox = document.getElementById("breakerBox");
+const switchesRow = document.getElementById("switchesRow");
 const journalModal = document.getElementById("journalModal");
 const journalList = document.getElementById("journalList");
 const pauseOverlay = document.getElementById("pauseOverlay");
@@ -158,6 +230,7 @@ const inventory = [];
 document.getElementById("seedLabel").textContent = `SEED // ${run.seed}`;
 document.getElementById("caseTag").textContent = `CASE FILE #${run.seed} // PHANTOM`;
 document.getElementById("uvSecret").textContent = run.room1Code;
+document.getElementById("coreUvCode").textContent = run.corePurgeCode;
 
 const hourDeg = ((run.clockHour % 12) + run.clockMinute / 60) * 30;
 const minuteDeg = run.clockMinute * 6;
@@ -166,29 +239,99 @@ document.getElementById("clockHour").style.transform = `translateX(-50%) rotate(
 document.getElementById("clockMinute").style.transform = `translateX(-50%) rotate(${minuteDeg}deg)`;
 document.getElementById("clockSecond").style.transform = `translateX(-50%) rotate(${decoySecondDeg}deg)`;
 
+function copyWithFallback(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).catch(() => legacyCopy(text));
+    }
+    return Promise.resolve(legacyCopy(text));
+}
+
+function legacyCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+        document.execCommand("copy");
+    } finally {
+        document.body.removeChild(ta);
+    }
+}
+
+function bindTimedButtonFeedback(btn, label, payloadFn, duration = 2000) {
+    let resetTimer = null;
+    btn.addEventListener("click", () => {
+        const text = typeof payloadFn === "function" ? payloadFn() : payloadFn;
+        copyWithFallback(text);
+        btn.textContent = "COPIED!";
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+            btn.textContent = label;
+        }, duration);
+    });
+}
+
+function getSeedUrl() {
+    const url = new URL(window.location.href);
+    url.searchParams.set("seed", String(run.seed));
+    return url.toString();
+}
+
+function replaySeed() {
+    window.location.search = `?seed=${run.seed}`;
+}
+
+document.getElementById("replaySeedFailBtn").addEventListener("click", replaySeed);
+document.getElementById("replaySeedWinBtn").addEventListener("click", replaySeed);
+bindTimedButtonFeedback(document.getElementById("shareSeedFailBtn"), "SHARE SEED URL", getSeedUrl);
+bindTimedButtonFeedback(document.getElementById("shareSeedWinBtn"), "SHARE SEED URL", getSeedUrl);
+
+document.getElementById("newSeedFailBtn").addEventListener("click", () => {
+    window.location.href = window.location.pathname;
+});
+
 function setSubtitle(text) {
     subtitleText.textContent = `[ ${text} ]`;
+}
+
+function getStalkerStage() {
+    if (!state.lightOn || state.paused || state.gameOver) return 0;
+    if (state.threat >= 75 || state.strikes >= 2) return 2;
+    if (state.threat >= 45 || state.strikes === 1) return 1;
+    return 0;
 }
 
 function updateStalker() {
     stalkerEl.classList.remove("stage-1", "stage-2", "hidden-away");
     if (!state.lightOn) {
         stalkerEl.classList.add("hidden-away");
+        sfx.updateStalkerPulse(0, false);
         return;
     }
-    if (state.threat >= 75 || state.strikes >= 2) {
-        stalkerEl.classList.add("stage-2");
-    } else if (state.threat >= 45 || state.strikes === 1) {
-        stalkerEl.classList.add("stage-1");
-    }
+    const stage = getStalkerStage();
+    if (stage === 2) stalkerEl.classList.add("stage-2");
+    else if (stage === 1) stalkerEl.classList.add("stage-1");
+
+    const introOpen = !document.getElementById("introOverlay").classList.contains("hidden");
+    const victoryOpen = !document.getElementById("victoryOverlay").classList.contains("hidden");
+    sfx.updateStalkerPulse(stage, !introOpen && !victoryOpen && !state.paused && !state.gameOver);
 }
 
 function triggerRoomFade() {
-    roomFade.classList.remove("hidden");
-    roomFade.style.animation = "none";
+    clearTimeout(state.fadeTimer);
+    roomFade.classList.remove("hidden", "active");
     void roomFade.offsetWidth;
-    roomFade.style.animation = "";
-    setTimeout(() => roomFade.classList.add("hidden"), 450);
+    roomFade.classList.add("active");
+    const cleanup = () => {
+        roomFade.classList.remove("active");
+        roomFade.classList.add("hidden");
+        roomFade.removeEventListener("animationend", cleanup);
+    };
+    roomFade.addEventListener("animationend", cleanup);
+    state.fadeTimer = setTimeout(cleanup, 520);
 }
 
 function toggleLight() {
@@ -204,7 +347,7 @@ function toggleLight() {
         setSubtitle("Move your cursor to search. Click props to inspect.");
         narrate("Flashlight back on.");
     } else {
-        setSubtitle("Hiding in the dark — noise drops rapidly. Press F to turn light back on.");
+        setSubtitle("Hiding in the dark — pulse dead silent, noise drops fast. Press F to return.");
         narrate("Light killed. Stay still—something loses track of you in the dark.");
     }
 }
@@ -223,24 +366,19 @@ function setPaused(flag) {
         const gain = !flag && sfx.enabled ? 0.02 : 0;
         sfx.droneGain.gain.setTargetAtTime(gain, sfx.ctx.currentTime, 0.08);
     }
+    updateStalker();
 }
 
 function triggerGameOver() {
     state.gameOver = true;
     clearInterval(state.timerId);
+    sfx.stopPulse();
     sfx.knock();
     const timeStr = document.getElementById("timerDisplay").textContent;
     document.getElementById("gameOverStats").textContent =
         `Caught at ${timeStr} on Seed ${run.seed}. Kill your light (F) to cool noise faster.`;
     gameOverOverlay.classList.remove("hidden");
 }
-
-document.getElementById("retrySeedBtn").addEventListener("click", () => {
-    window.location.search = `?seed=${run.seed}`;
-});
-document.getElementById("newSeedFailBtn").addEventListener("click", () => {
-    window.location.href = window.location.pathname;
-});
 
 document.getElementById("startBtn").addEventListener("click", () => {
     sfx.init();
@@ -258,12 +396,12 @@ document.getElementById("startBtn").addEventListener("click", () => {
         document.getElementById("timerDisplay").textContent = `${mins}:${secs}`;
 
         if (state.lightOn) {
-            const drain = state.equippedItem === "UV Flashlight" ? 0.75 : 0.45;
+            const drain = state.equippedItem === "UV Flashlight" ? 0.72 : 0.42;
             state.battery = Math.max(0, state.battery - drain);
         }
 
         if (state.threat > 0) {
-            const cool = state.lightOn ? 1.5 : 5.5;
+            const cool = state.lightOn ? 1.4 : 5.8;
             state.threat = Math.max(0, state.threat - cool);
             updateThreatUI();
             if (state.threat >= 75) {
@@ -315,7 +453,7 @@ function addThreat(amount, reason = "") {
         }
 
         sfx.knock();
-        state.threat = 40;
+        state.threat = 42;
         state.battery = Math.max(0, state.battery - 12);
         updateThreatUI();
         updateBatteryUI();
@@ -325,7 +463,7 @@ function addThreat(amount, reason = "") {
         void viewport.offsetWidth;
         viewport.classList.add("shake");
         setSubtitle("STRIKE! Press F immediately to kill your light and stay quiet.");
-        narrate(`STRIKE ${state.strikes}/3! Something slammed the door (-12% battery). Kill your light (F)!`);
+        narrate(`STRIKE ${state.strikes}/3! Something slammed the bulkhead (-12% battery).`);
     } else if (reason) {
         narrate(reason);
     }
@@ -350,6 +488,7 @@ function updateBatteryUI() {
 document.getElementById("audioToggle").addEventListener("click", (e) => {
     sfx.setEnabled(!sfx.enabled);
     e.target.textContent = sfx.enabled ? "🔊 ON" : "🔇 OFF";
+    updateStalker();
 });
 
 function updateFlashlight() {
@@ -389,7 +528,7 @@ function narrate(text) {
         if (i < text.length) {
             messageEl.textContent += text.charAt(i);
             i++;
-            typeTimeout = setTimeout(step, 13);
+            typeTimeout = setTimeout(step, 12);
         }
     }
     step();
@@ -491,6 +630,16 @@ function renderInventory() {
     });
 }
 
+function switchRoom(hideId, showId, title, subtitle, narration) {
+    triggerRoomFade();
+    document.getElementById(hideId).classList.add("hidden");
+    document.getElementById(showId).classList.remove("hidden");
+    document.getElementById("roomTitle").textContent = title;
+    setSubtitle(subtitle);
+    narrate(narration);
+}
+
+/* ROOM 01 */
 document.getElementById("desk").addEventListener("click", () => {
     if (!state.deskSearched) {
         state.deskSearched = true;
@@ -523,24 +672,26 @@ document.getElementById("painting").addEventListener("click", () => {
 document.getElementById("door").addEventListener("click", () => {
     sfx.click();
     if (state.room1Unlocked) {
-        triggerRoomFade();
-        document.getElementById("room1Scene").classList.add("hidden");
-        document.getElementById("room2Scene").classList.remove("hidden");
-        document.getElementById("roomTitle").textContent = "ROOM 02: THE FORGOTTEN STUDY";
-        setSubtitle("Check the BOOKSHELF and CLOCK PORTRAIT to open the STRONGBOX.");
-        narrate("You stepped into a dusty study. A strongbox sits beside the vault hatch.");
+        switchRoom(
+            "room1Scene",
+            "room2Scene",
+            "ROOM 02: THE FORGOTTEN STUDY",
+            "Check BOOKSHELF and CLOCK PORTRAIT to open STRONGBOX.",
+            "You stepped into a dusty study. A strongbox sits beside the vault hatch."
+        );
         return;
     }
     openKeypad("room1Door", "CELL DOOR KEYPAD", "Enter the 4-digit security PIN.");
 });
 
+/* ROOM 02 */
 document.getElementById("bookshelf").addEventListener("click", () => {
     if (!state.bookshelfSearched) {
         state.bookshelfSearched = true;
-        addItem("Torn Page", "Riddle: 'Ignore the red hand of urgency. Read the hour and minute where time froze.'");
+        addItem("Torn Page", "Riddle: 'Ignore the red hand. Read HHMM from the frozen gold hands.'");
         addItem("9V Battery", "Fresh lithium battery. Equip and click USE (or double-click).", true);
         logClue("ROOM 02 — TORN PAGE", "Ignore the red hand. Read HHMM from the frozen gold hands.");
-        setSubtitle("Inspect the CLOCK PORTRAIT to read the gold hands (HHMM).");
+        setSubtitle("Inspect CLOCK PORTRAIT to read the gold hands (HHMM).");
         narrate("Found a Torn Page and a spare 9V Battery behind the books.");
     } else {
         sfx.click();
@@ -551,51 +702,49 @@ document.getElementById("bookshelf").addEventListener("click", () => {
 document.getElementById("strangePainting").addEventListener("click", () => {
     sfx.click();
     const minStr = String(run.clockMinute).padStart(2, "0");
-    logClue("ROOM 02 — CLOCK PORTRAIT", `Gold hands sit at ${run.clockHour}:${minStr}. Red hand is a decoy.`);
+    logClue("ROOM 02 — CLOCK PORTRAIT", `Gold hands sit at ${run.clockHour}:${minStr}. Code: ${run.clockCode}.`);
     setSubtitle(`Enter ${run.clockCode} on the STRONGBOX.`);
-    narrate(`A clock portrait. Gold hands sit around ${run.clockHour}:${minStr}; the red hand is a decoy.`);
+    narrate(`Gold hands sit around ${run.clockHour}:${minStr}; the red hand is a decoy.`);
 });
 
 document.getElementById("lockedBox").addEventListener("click", () => {
     sfx.click();
-    if (state.boxUnlocked) {
-        narrate("The strongbox is already open.");
-        return;
-    }
+    if (state.boxUnlocked) return narrate("The strongbox is already open.");
     openKeypad("room2Box", "STRONGBOX COMBINATION", "Enter the 4-digit time code (HHMM).");
 });
 
 document.getElementById("vaultDoor").addEventListener("click", () => {
     if (state.vaultUnlocked) {
-        triggerRoomFade();
-        document.getElementById("room2Scene").classList.add("hidden");
-        document.getElementById("room3Scene").classList.remove("hidden");
-        document.getElementById("roomTitle").textContent = "ROOM 03: THE CIRCUIT ARCHIVE";
-        setSubtitle("Search the FILING CABINET for the breaker schematic.");
-        narrate("You climbed into an electrical archive. The exit gate has no power.");
+        switchRoom(
+            "room2Scene",
+            "room3Scene",
+            "ROOM 03: THE CIRCUIT ARCHIVE",
+            "Search FILING CABINET for the 4-switch schematic.",
+            "You climbed into an electrical archive. The bulkhead has no power."
+        );
         return;
     }
-
     if (state.equippedItem === "Vault Key") {
         sfx.unlock();
         state.vaultUnlocked = true;
         document.getElementById("vaultWheel").classList.add("spun");
         removeItem("Vault Key");
         setSubtitle("Vault unlocked! Click VAULT HATCH again to enter Room 3.");
-        narrate("The brass key turns and the wheel spins free. Click the Vault Hatch to enter Room 3.");
+        narrate("The brass key turns and the wheel spins free.");
     } else {
         sfx.error();
         addThreat(10, "Heavy steel vault hatch. Needs a physical key.");
     }
 });
 
+/* ROOM 03 */
 document.getElementById("filingCabinet").addEventListener("click", () => {
     if (!state.cabinetSearched) {
         state.cabinetSearched = true;
         document.getElementById("cabDrawerTop").classList.add("open");
-        addItem("Wiring Schematic", `Blueprint: set breakers to ${schematicText}.`);
-        logClue("ROOM 03 — WIRING SCHEMATIC", `Set breakers SW1-SW4 to: ${schematicText}`);
-        setSubtitle(`Open BREAKER PANEL and set switches to: ${schematicText}`);
+        addItem("Wiring Schematic", `4-Breaker Blueprint: ${schematic3Text}.`);
+        logClue("ROOM 03 — WIRING SCHEMATIC", `SW1-SW4: ${schematic3Text}`);
+        setSubtitle(`Open BREAKER PANEL and set: ${schematic3Text}`);
         narrate("Found a laminated Wiring Schematic in the cabinet.");
     } else {
         sfx.click();
@@ -605,49 +754,199 @@ document.getElementById("filingCabinet").addEventListener("click", () => {
 
 document.getElementById("fuseBox").addEventListener("click", () => {
     sfx.click();
-    if (state.powerRestored) {
-        narrate("The breaker panel is humming cleanly.");
-        return;
-    }
-    document.getElementById("breakerFeedback").textContent = "";
-    breakerModal.classList.remove("hidden");
+    if (state.room3Powered) return narrate("The 4-breaker panel is humming cleanly.");
+    openBreaker("room3", "CIRCUIT BREAKER PANEL", "Set 4 switches to match the schematic.", state.breaker3State, "led");
 });
 
-document.querySelectorAll(".switch-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-        sfx.click();
-        const idx = Number(btn.dataset.idx);
-        state.switches[idx] = !state.switches[idx];
-        btn.classList.toggle("active", state.switches[idx]);
-        btn.querySelector("span").textContent = state.switches[idx] ? "ON" : "OFF";
-        document.getElementById(`led${idx}`).classList.toggle("on", state.switches[idx]);
-    });
-});
-
-document.getElementById("testPowerBtn").addEventListener("click", () => {
-    const ok = state.switches.every((val, i) => val === run.breakerTarget[i]);
-    if (ok) {
+document.getElementById("exitGateRoom3").addEventListener("click", () => {
+    if (state.room3Powered) {
         sfx.unlock();
-        state.powerRestored = true;
-        breakerModal.classList.add("hidden");
-        const fuseStatus = document.getElementById("fuseStatus");
-        fuseStatus.textContent = "ONLINE";
-        fuseStatus.classList.add("online");
-        const gateSign = document.getElementById("gateSign");
-        gateSign.textContent = "UNLOCKED";
-        gateSign.classList.add("powered");
-        document.getElementById("gateBars").classList.add("open");
-        setSubtitle("Power restored! Click SURFACE EXIT to escape.");
-        narrate("Generators came online. Power is back on the Surface Exit.");
+        switchRoom(
+            "room3Scene",
+            "room4Scene",
+            "ROOM 04: THE CIPHER VAULT [HARD]",
+            "Read CIPHER LEDGER, scan HARMONIC PLATE with UV, unlock CIPHER DOOR.",
+            "A reinforced vault. Harmonic chimes echo off the stone."
+        );
     } else {
         sfx.error();
-        addThreat(28);
-        document.getElementById("breakerFeedback").textContent = "BREAKER TRIPPED — CHECK SCHEMATIC";
-        breakerBox.classList.remove("shake");
-        void breakerBox.offsetWidth;
-        breakerBox.classList.add("shake");
+        addThreat(12, "Bulkhead mag-locks are dead. Engage the 4-breaker panel first.");
     }
 });
+
+/* ROOM 04 */
+document.getElementById("cipherLedger").addEventListener("click", () => {
+    sfx.click();
+    if (!state.ledgerRead) {
+        state.ledgerRead = true;
+        addItem("Harmonic Offset", `Ledger seed constant: ${run.baseSum}.`);
+    }
+    logClue("ROOM 04 — CIPHER LEDGER", `Constant ${run.baseSum}. UV plate exposes the 4-digit harmonic lock.`);
+    setSubtitle("Equip UV Flashlight and click HARMONIC PLATE.");
+    narrate(`Etched ledger reads: 'Offset ${run.baseSum}. Violet light wakes the plate.'`);
+});
+
+document.getElementById("tunerConsole").addEventListener("click", () => {
+    if (state.lightOn && state.equippedItem === "UV Flashlight" && state.battery > 0) {
+        document.getElementById("tunerReadout").textContent = run.cipherCode;
+        logClue("ROOM 04 — HARMONIC PLATE", `Cipher code: ${run.cipherCode}`);
+        sfx.unlock();
+        setSubtitle(`Enter ${run.cipherCode} on CIPHER DOOR.`);
+        narrate(`UV light exposes the harmonic PIN: ${run.cipherCode}.`);
+    } else {
+        sfx.error();
+        addThreat(14, "Need UV Flashlight active to read the harmonic plate.");
+    }
+});
+
+document.getElementById("cipherDoor").addEventListener("click", () => {
+    sfx.click();
+    if (state.cipherUnlocked) {
+        switchRoom(
+            "room4Scene",
+            "room5Scene",
+            "ROOM 05: FREQUENCY RELAY [HARDER]",
+            "Inspect PHASE MANIFEST, then tune the 5-bus RELAY MATRIX.",
+            "Five humming busbars guard the passage into the core."
+        );
+        return;
+    }
+    openKeypad("room4Cipher", "CIPHER DOOR LOCK", "Enter the 4-digit harmonic PIN.");
+});
+
+/* ROOM 05 */
+document.getElementById("relayManifest").addEventListener("click", () => {
+    sfx.click();
+    if (!state.manifestRead) {
+        state.manifestRead = true;
+        addItem("5-Bus Manifest", `Relay targets: ${schematic5Text}.`);
+    }
+    logClue("ROOM 05 — PHASE MANIFEST", `R1-R5: ${schematic5Text}`);
+    setSubtitle(`Set RELAY MATRIX to: ${schematic5Text}`);
+    narrate(`Manifest logged: ${schematic5Text}. Wrong trips hit harder here.`);
+});
+
+document.getElementById("relayRack").addEventListener("click", () => {
+    sfx.click();
+    if (state.room5Powered) return narrate("All 5 relay buses are locked in phase.");
+    openBreaker("room5", "5-BUS RELAY MATRIX", "Wrong trips spike noise +34%.", state.relay5State, "rled");
+});
+
+document.getElementById("exitGateRoom5").addEventListener("click", () => {
+    if (state.room5Powered) {
+        sfx.unlock();
+        switchRoom(
+            "room5Scene",
+            "room6Scene",
+            "ROOM 06: CORE AIRLOCK [BRUTAL]",
+            "UV-scan OVERRIDE CONSOLE, clear PURGE LOCK (1/2), then trip 5-BUS (2/2).",
+            "Final airlock. Two stages stand between you and daylight."
+        );
+    } else {
+        sfx.error();
+        addThreat(15, "Core passage is unpowered. Align the 5-bus relay first.");
+    }
+});
+
+/* ROOM 06 */
+document.getElementById("coreTerminal").addEventListener("click", () => {
+    if (state.lightOn && state.equippedItem === "UV Flashlight" && state.battery > 0) {
+        state.coreUvRevealed = true;
+        document.getElementById("coreUvCode").classList.add("revealed");
+        logClue("ROOM 06 — PURGE OVERRIDE", `Stage 1 PIN: ${run.corePurgeCode}`);
+        sfx.unlock();
+        setSubtitle(`Enter ${run.corePurgeCode} on PURGE LOCK.`);
+        narrate(`Override code revealed: ${run.corePurgeCode}.`);
+    } else {
+        sfx.error();
+        addThreat(16, "Console screen is dead without UV Flashlight.");
+    }
+});
+
+document.getElementById("coreKeypadProp").addEventListener("click", () => {
+    sfx.click();
+    if (state.corePurged) return narrate("Stage 1 purge complete. Engage the 5-bus relay for Stage 2.");
+    openKeypad("room6Purge", "CORE PURGE OVERRIDE (1/2)", "Enter the seeded containment PIN.");
+});
+
+/* Breaker modal builder */
+function openBreaker(mode, title, subtitle, arrRef, ledPrefix) {
+    state.activeBreaker = { mode, arrRef, ledPrefix };
+    document.getElementById("breakerTitle").textContent = title;
+    document.getElementById("breakerSub").textContent = subtitle;
+    document.getElementById("breakerFeedback").textContent = "";
+    switchesRow.innerHTML = "";
+    switchesRow.classList.toggle("five-col", arrRef.length === 5);
+
+    arrRef.forEach((val, idx) => {
+        const btn = document.createElement("button");
+        btn.className = `switch-btn ${val ? "active" : ""}`;
+        btn.innerHTML = `SW ${idx + 1}<br><span>${val ? "ON" : "OFF"}</span>`;
+        btn.addEventListener("click", () => {
+            sfx.click();
+            arrRef[idx] = !arrRef[idx];
+            btn.classList.toggle("active", arrRef[idx]);
+            btn.querySelector("span").textContent = arrRef[idx] ? "ON" : "OFF";
+            const led = document.getElementById(`${ledPrefix}${idx}`);
+            if (led) led.classList.toggle("on", arrRef[idx]);
+        });
+        switchesRow.appendChild(btn);
+    });
+
+    breakerModal.classList.remove("hidden");
+}
+
+document.getElementById("testPowerBtn").addEventListener("click", () => {
+    const active = state.activeBreaker;
+    if (!active) return;
+
+    if (active.mode === "room3") {
+        const ok = run.breaker3.every((v, i) => v === state.breaker3State[i]);
+        if (ok) {
+            sfx.unlock();
+            state.room3Powered = true;
+            breakerModal.classList.add("hidden");
+            const fuseStatus = document.getElementById("fuseStatus");
+            fuseStatus.textContent = "ONLINE";
+            fuseStatus.classList.add("online");
+            const sign = document.getElementById("gateSign3");
+            sign.textContent = "UNLOCKED";
+            sign.classList.add("powered");
+            document.getElementById("gateBars3").classList.add("open");
+            setSubtitle("Bulkhead unlocked! Click ARCHIVE BULKHEAD.");
+            narrate("Room 03 breaker online.");
+        } else {
+            tripBreaker("BREAKER TRIPPED — NOISE +28%", 28);
+        }
+    } else if (active.mode === "room5") {
+        const ok = run.relay5.every((v, i) => v === state.relay5State[i]);
+        if (ok) {
+            sfx.unlock();
+            state.room5Powered = true;
+            breakerModal.classList.add("hidden");
+            const status = document.getElementById("relayStatus");
+            status.textContent = "PHASE LOCK";
+            status.classList.add("online");
+            const sign = document.getElementById("gateSign5");
+            sign.textContent = "UNLOCKED";
+            sign.classList.add("powered");
+            document.getElementById("gateBars5").classList.add("open");
+            setSubtitle("Core passage open! Click CORE PASSAGE.");
+            narrate("5-bus relay synced.");
+        } else {
+            tripBreaker("PHASE ARC — NOISE +34%", 34);
+        }
+    }
+});
+
+function tripBreaker(msg, threatAmt) {
+    sfx.error();
+    addThreat(threatAmt);
+    document.getElementById("breakerFeedback").textContent = msg;
+    breakerBox.classList.remove("shake");
+    void breakerBox.offsetWidth;
+    breakerBox.classList.add("shake");
+}
 
 document.getElementById("closeBreaker").addEventListener("click", () => {
     sfx.click();
@@ -658,29 +957,38 @@ document.getElementById("exitGate").addEventListener("click", () => {
     if (state.powerRestored) {
         sfx.unlock();
         clearInterval(state.timerId);
+        sfx.stopPulse();
+
         const timeStr = document.getElementById("timerDisplay").textContent;
         const pct = Math.round(state.battery);
         const rank =
-            state.mistakes === 0 && state.seconds < 180 ? "S" :
-            state.mistakes <= 2 && state.seconds < 300 ? "A" :
-            state.mistakes <= 5 ? "B" : "C";
+            state.mistakes === 0 && state.seconds < 360 ? "S" :
+            state.mistakes <= 3 && state.seconds < 540 ? "A" :
+            state.mistakes <= 7 ? "B" : "C";
 
         document.getElementById("victoryTag").textContent = `CASE #${run.seed} SOLVED // RANK ${rank}`;
-        const summary = `Escaped all 3 rooms in ${timeStr} | Battery: ${pct}% | Strikes: ${state.strikes}/3 | Mistakes: ${state.mistakes} | Rank: ${rank} (Seed ${run.seed})`;
+        const summary = `Cleared all 6 rooms in ${timeStr} | Battery: ${pct}% | Strikes: ${state.strikes}/3 | Mistakes: ${state.mistakes} | Rank: ${rank} (Seed ${run.seed})`;
         document.getElementById("finalStats").textContent = summary;
 
-        document.getElementById("copySummaryBtn").onclick = () => {
-            navigator.clipboard?.writeText(`The Mystery Room // ${summary}`);
-            document.getElementById("copySummaryBtn").textContent = "COPIED!";
+        const copyBtn = document.getElementById("copySummaryBtn");
+        copyBtn.textContent = "COPY RUN SUMMARY";
+        copyBtn.onclick = () => {
+            copyWithFallback(`The Mystery Room // ${summary}`);
+            copyBtn.textContent = "COPIED!";
+            clearTimeout(copyBtn._t);
+            copyBtn._t = setTimeout(() => {
+                copyBtn.textContent = "COPY RUN SUMMARY";
+            }, 2000);
         };
 
         document.getElementById("victoryOverlay").classList.remove("hidden");
     } else {
         sfx.error();
-        addThreat(8, "Magnetic locks are holding the gate shut. Restore power first.");
+        addThreat(14, "Complete PURGE LOCK and set the 5-BUS RELAY to open the Surface Exit.");
     }
 });
 
+/* Keypads */
 function openKeypad(lockTarget, title, subtitle) {
     state.activeLock = lockTarget;
     state.enteredCode = "";
@@ -715,11 +1023,9 @@ function submitDigits() {
             status.textContent = "OPEN";
             status.classList.add("unlocked");
             keypadModal.classList.add("hidden");
-            setSubtitle("Door unlocked! Click EXIT DOOR again to enter Room 2.");
-            narrate("ACCESS GRANTED. Click the Exit Door to move on.");
-        } else {
-            triggerWrongCode();
-        }
+            setSubtitle("Door unlocked! Click EXIT DOOR again.");
+            narrate("ACCESS GRANTED.");
+        } else triggerWrongCode(25);
     } else if (state.activeLock === "room2Box") {
         if (state.enteredCode === run.clockCode) {
             sfx.unlock();
@@ -729,10 +1035,43 @@ function submitDigits() {
             keypadModal.classList.add("hidden");
             addItem("Vault Key", "Heavy brass key. Equip it to unlock the Vault Hatch.");
             setSubtitle("Equip Vault Key, then click VAULT HATCH.");
-            narrate("The strongbox popped open. Inside was a Vault Key.");
-        } else {
-            triggerWrongCode();
-        }
+            narrate("Found a Vault Key inside the strongbox.");
+        } else triggerWrongCode(25);
+    } else if (state.activeLock === "room4Cipher") {
+        if (state.enteredCode === run.cipherCode) {
+            sfx.unlock();
+            state.cipherUnlocked = true;
+            const status = document.getElementById("cipherLockStatus");
+            status.textContent = "OPEN";
+            status.classList.add("unlocked");
+            keypadModal.classList.add("hidden");
+            setSubtitle("Cipher unsealed! Click CIPHER DOOR to enter Room 5.");
+            narrate("Harmonic lock released.");
+        } else triggerWrongCode(30);
+    } else if (state.activeLock === "room6Purge") {
+        if (state.enteredCode === run.corePurgeCode) {
+            sfx.unlock();
+            state.corePurged = true;
+            const status = document.getElementById("coreStageStatus");
+            status.textContent = "STAGE 2/2";
+            status.classList.add("unlocked");
+            keypadModal.classList.add("hidden");
+            openBreaker("room5", "CORE 5-BUS FINAL SYNC", `Stage 2/2: set ${schematic5Text}`, state.relay5State, "rled");
+            const prevTest = document.getElementById("testPowerBtn").onclick;
+            document.getElementById("testPowerBtn").addEventListener("click", function finishCore() {
+                if (state.room5Powered && !state.powerRestored) {
+                    state.powerRestored = true;
+                    const sign = document.getElementById("gateSign");
+                    sign.textContent = "SURFACE OPEN";
+                    sign.classList.add("powered");
+                    document.getElementById("gateBars").classList.add("open");
+                    setSubtitle("Airlock unsealed! Click SURFACE EXIT to escape.");
+                    narrate("Final containment dropped. Run for the Surface Exit!");
+                    document.getElementById("testPowerBtn").removeEventListener("click", finishCore);
+                }
+            });
+            if (prevTest) prevTest();
+        } else triggerWrongCode(35);
     }
 }
 
@@ -782,10 +1121,10 @@ document.addEventListener("keydown", (e) => {
     }
 });
 
-function triggerWrongCode() {
+function triggerWrongCode(amt) {
     sfx.error();
-    addThreat(25);
-    keypadMessage.textContent = "INVALID CODE — NOISE +25%";
+    addThreat(amt);
+    keypadMessage.textContent = `INVALID CODE — NOISE +${amt}%`;
     state.enteredCode = "";
     codeDisplay.textContent = "----";
     keypadBox.classList.remove("shake");
