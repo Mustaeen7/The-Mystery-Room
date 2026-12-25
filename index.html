@@ -8,14 +8,13 @@
 </head>
 <body>
 
-    <!-- INTRO OVERLAY -->
     <div id="introOverlay" class="overlay">
         <div class="overlay-box">
-            <p class="tag">CASE FILE #049 // PHANTOM</p>
+            <p class="tag" id="caseTag">CASE FILE #049 // PHANTOM</p>
             <h1>THE MYSTERY ROOM</h1>
             <p class="intro-text">
                 You wake up on cold concrete. The air smells of ozone and old paper.
-                Something locked you in here—and your flashlight battery won't last forever.
+                Something locked you in here, and it listens when you mess up.
             </p>
             <button id="startBtn" class="primary-btn">WAKE UP</button>
         </div>
@@ -24,7 +23,7 @@
     <main class="game-container">
         <header class="hud">
             <div>
-                <span class="hud-label">LOCATION</span>
+                <span class="hud-label" id="seedLabel">SEED // ------</span>
                 <h2 id="roomTitle">ROOM 01: THE HOLDING CELL</h2>
             </div>
             <div class="hud-stats">
@@ -35,20 +34,29 @@
                     </div>
                     <span id="batteryText">100%</span>
                 </div>
+                <div class="battery-box threat-box" title="Noise / Presence Level">
+                    <span>👁</span>
+                    <div class="battery-bar">
+                        <div class="threat-fill" id="threatFill"></div>
+                    </div>
+                    <span id="threatText">0%</span>
+                </div>
                 <span id="timerDisplay">00:00</span>
+                <button id="journalBtn" class="icon-btn" title="Open Clue Journal (J)">📒 LOG</button>
+                <button id="pauseBtn" class="icon-btn" title="Pause Game (P)">⏸ PAUSE</button>
                 <button id="audioToggle" class="icon-btn" title="Toggle Sound">🔊 ON</button>
             </div>
         </header>
 
-        <!-- VIEWPORT WITH FLASHLIGHT EFFECT -->
         <div class="viewport" id="viewport">
+            <div class="scanlines"></div>
             <div class="flashlight-layer" id="flashlight"></div>
+            <div class="presence-flash hidden" id="presenceFlash"></div>
 
-            <!-- ROOM 1 -->
             <section class="scene" id="room1Scene">
                 <div class="prop painting" id="painting">
                     <div class="painting-art">
-                        <span class="uv-secret" id="uvSecret">2741</span>
+                        <span class="uv-secret" id="uvSecret">----</span>
                     </div>
                     <span class="prop-label">PAINTING</span>
                 </div>
@@ -60,12 +68,11 @@
                 </div>
 
                 <div class="prop desk" id="desk">
-                    <div class="drawer"></div>
+                    <div class="drawer" id="deskDrawer"></div>
                     <span class="prop-label">DESK</span>
                 </div>
             </section>
 
-            <!-- ROOM 2 -->
             <section class="scene hidden" id="room2Scene">
                 <div class="prop bookshelf" id="bookshelf">
                     <div class="books-row"></div>
@@ -75,9 +82,14 @@
 
                 <div class="prop strange-painting" id="strangePainting">
                     <div class="clock-face">
-                        <div class="hand hour"></div>
-                        <div class="hand minute"></div>
-                        <div class="hand second"></div>
+                        <div class="clock-tick t12"></div>
+                        <div class="clock-tick t3"></div>
+                        <div class="clock-tick t6"></div>
+                        <div class="clock-tick t9"></div>
+                        <div class="hand hour" id="clockHour"></div>
+                        <div class="hand minute" id="clockMinute"></div>
+                        <div class="hand second" id="clockSecond"></div>
+                        <div class="clock-center"></div>
                     </div>
                     <span class="prop-label">CLOCK PORTRAIT</span>
                 </div>
@@ -93,7 +105,6 @@
                 </div>
             </section>
 
-            <!-- ROOM 3 -->
             <section class="scene hidden" id="room3Scene">
                 <div class="prop cabinet" id="filingCabinet">
                     <div class="cab-drawer"></div>
@@ -120,26 +131,26 @@
             </section>
         </div>
 
-        <!-- NARRATION LOG -->
         <div class="narration-box">
             <span class="cursor">&gt;</span>
             <p id="message">It's pitch black. Move your cursor to search the dark...</p>
         </div>
 
-        <!-- INVENTORY BAR -->
         <section class="inventory-bar">
             <div class="inv-header">
-                <h3>INVENTORY <span class="hint">(Click to EQUIP • Double-click consumables to USE)</span></h3>
+                <h3>INVENTORY <span class="hint">(Click to EQUIP • Press USE on consumables)</span></h3>
                 <span id="equippedBadge">EQUIPPED: NONE</span>
             </div>
             <div id="inventoryItems" class="inv-grid">
                 <p class="empty-inventory">No items collected yet.</p>
             </div>
-            <p id="itemDescription">Select an item to inspect or equip it for use on objects.</p>
+            <div class="inv-footer">
+                <p id="itemDescription">Select an item to inspect or equip it for use on objects.</p>
+                <button id="useItemBtn" class="use-btn hidden">USE ITEM</button>
+            </div>
         </section>
     </main>
 
-    <!-- INTERACTIVE KEYPAD MODAL -->
     <div id="keypadModal" class="modal hidden">
         <div class="modal-box" id="keypadBox">
             <h3 id="keypadTitle">SECURITY KEYPAD</h3>
@@ -164,9 +175,8 @@
         </div>
     </div>
 
-    <!-- CIRCUIT BREAKER MODAL (ROOM 3) -->
     <div id="breakerModal" class="modal hidden">
-        <div class="modal-box">
+        <div class="modal-box" id="breakerBox">
             <h3>CIRCUIT BREAKER PANEL</h3>
             <p>Toggle the 4 switches to match the wiring schematic.</p>
             <div class="switches-row">
@@ -177,19 +187,47 @@
             </div>
             <button id="testPowerBtn" class="primary-btn" style="margin-top:16px; width:100%;">ENGAGE POWER</button>
             <p id="breakerFeedback" class="keypad-feedback"></p>
-            <button id="closeBreaker" class="close-btn">STEP BACK</button>
+            <button id="closeBreaker" class="close-btn">STEP BACK (ESC)</button>
         </div>
     </div>
 
-    <!-- VICTORY OVERLAY -->
+    <div id="journalModal" class="modal hidden">
+        <div class="modal-box journal-box">
+            <h3>CASE JOURNAL</h3>
+            <p>All notes, codes, and schematics recorded during this run.</p>
+            <div id="journalList" class="journal-list">
+                <p class="empty-inventory">No clues logged yet.</p>
+            </div>
+            <button id="closeJournal" class="close-btn">CLOSE (ESC / J)</button>
+        </div>
+    </div>
+
+    <div id="pauseOverlay" class="overlay hidden">
+        <div class="overlay-box">
+            <p class="tag">SIMULATION SUSPENDED</p>
+            <h1>PAUSED</h1>
+            <p class="intro-text">
+                Timer, battery drain, and noise decay are stopped.
+            </p>
+            <div class="overlay-actions">
+                <button id="resumeBtn" class="primary-btn">RESUME</button>
+                <button id="pauseJournalBtn" class="close-btn">CASE JOURNAL</button>
+                <button id="restartBtn" class="close-btn">NEW SEED</button>
+            </div>
+        </div>
+    </div>
+
     <div id="victoryOverlay" class="overlay hidden">
         <div class="overlay-box">
-            <p class="tag">CASE SOLVED // ESCAPED</p>
+            <p class="tag" id="victoryTag">CASE SOLVED // RANK S</p>
             <h1>YOU SURVIVED</h1>
             <p class="intro-text" id="finalStats">
                 You restored power to the gate and escaped into the night.
             </p>
-            <button onclick="location.reload()" class="primary-btn">PLAY AGAIN</button>
+            <div class="overlay-actions">
+                <button id="copySummaryBtn" class="close-btn">COPY RUN SUMMARY</button>
+                <button onclick="location.reload()" class="primary-btn">NEW SEED</button>
+            </div>
         </div>
     </div>
 
