@@ -142,6 +142,10 @@ function makeRunSeed(forcedSeed) {
 
     const corePurgeCode = String(1000 + ((seed * 19 + 421) % 8999));
 
+    const coreBus5 = relay5.map((v) => !v);
+    if (coreBus5.every(Boolean)) coreBus5[0] = false;
+    if (coreBus5.every((v) => !v)) coreBus5[2] = true;
+
     return {
         seed,
         room1Code,
@@ -153,6 +157,7 @@ function makeRunSeed(forcedSeed) {
         cipherCode,
         relay5,
         corePurgeCode,
+        coreBus5,
     };
 }
 
@@ -163,6 +168,7 @@ const run = makeRunSeed(parsedSeed >= 100000 && parsedSeed <= 999999 ? parsedSee
 const fmtSwitches = (arr) => arr.map((on) => (on ? "ON" : "OFF")).join(" - ");
 const schematic3Text = fmtSwitches(run.breaker3);
 const schematic5Text = fmtSwitches(run.relay5);
+const coreBusText = fmtSwitches(run.coreBus5);
 
 const state = {
     seconds: 0,
@@ -196,6 +202,7 @@ const state = {
     room5Powered: false,
     coreUvRevealed: false,
     corePurged: false,
+    coreBus5State: [false, false, false, false, false],
     powerRestored: false,
     journal: [],
 };
@@ -839,7 +846,7 @@ document.getElementById("exitGateRoom5").addEventListener("click", () => {
             "room5Scene",
             "room6Scene",
             "ROOM 06: CORE AIRLOCK [BRUTAL]",
-            "UV-scan OVERRIDE CONSOLE, clear PURGE LOCK (1/2), then trip 5-BUS (2/2).",
+            "UV-scan OVERRIDE CONSOLE, clear PURGE LOCK (1/2), then invert Room 5 for Stage 2/2.",
             "Final airlock. Two stages stand between you and daylight."
         );
     } else {
@@ -853,10 +860,10 @@ document.getElementById("coreTerminal").addEventListener("click", () => {
     if (state.lightOn && state.equippedItem === "UV Flashlight" && state.battery > 0) {
         state.coreUvRevealed = true;
         document.getElementById("coreUvCode").classList.add("revealed");
-        logClue("ROOM 06 — PURGE OVERRIDE", `Stage 1 PIN: ${run.corePurgeCode}`);
+        logClue("ROOM 06 — PURGE OVERRIDE", `Stage 1 PIN: ${run.corePurgeCode} | Stage 2 Emergency Bus: ${coreBusText}`);
         sfx.unlock();
-        setSubtitle(`Enter ${run.corePurgeCode} on PURGE LOCK.`);
-        narrate(`Override code revealed: ${run.corePurgeCode}.`);
+        setSubtitle(`Stage 1 PIN: ${run.corePurgeCode}. Stage 2 Bus: ${coreBusText}`);
+        narrate(`Override revealed: PIN ${run.corePurgeCode}. Emergency bus: ${coreBusText}.`);
     } else {
         sfx.error();
         addThreat(16, "Console screen is dead without UV Flashlight.");
@@ -865,7 +872,11 @@ document.getElementById("coreTerminal").addEventListener("click", () => {
 
 document.getElementById("coreKeypadProp").addEventListener("click", () => {
     sfx.click();
-    if (state.corePurged) return narrate("Stage 1 purge complete. Engage the 5-bus relay for Stage 2.");
+    if (state.powerRestored) return narrate("Airlock is already unsealed. Head through the Surface Exit.");
+    if (state.corePurged) {
+        openBreaker("room6", "CORE 5-BUS FINAL SYNC", `Stage 2/2: set ${coreBusText}`, state.coreBus5State, "rled");
+        return;
+    }
     openKeypad("room6Purge", "CORE PURGE OVERRIDE (1/2)", "Enter the seeded containment PIN.");
 });
 
@@ -936,6 +947,24 @@ document.getElementById("testPowerBtn").addEventListener("click", () => {
         } else {
             tripBreaker("PHASE ARC — NOISE +34%", 34);
         }
+    } else if (active.mode === "room6") {
+        const ok = run.coreBus5.every((v, i) => v === state.coreBus5State[i]);
+        if (ok) {
+            sfx.unlock();
+            state.powerRestored = true;
+            breakerModal.classList.add("hidden");
+            const stageEl = document.getElementById("coreStageStatus");
+            stageEl.textContent = "UNSEALED";
+            stageEl.classList.add("unlocked");
+            const sign = document.getElementById("gateSign");
+            sign.textContent = "SURFACE OPEN";
+            sign.classList.add("powered");
+            document.getElementById("gateBars").classList.add("open");
+            setSubtitle("Airlock unsealed! Click SURFACE EXIT to escape.");
+            narrate("Final containment dropped. Run for the Surface Exit!");
+        } else {
+            tripBreaker("CONTAINMENT FAULT — NOISE +38%", 38);
+        }
     }
 });
 
@@ -984,7 +1013,7 @@ document.getElementById("exitGate").addEventListener("click", () => {
         document.getElementById("victoryOverlay").classList.remove("hidden");
     } else {
         sfx.error();
-        addThreat(14, "Complete PURGE LOCK and set the 5-BUS RELAY to open the Surface Exit.");
+        addThreat(14, "Complete PURGE LOCK (1/2) and the Emergency Bus (2/2) to open the Surface Exit.");
     }
 });
 
@@ -1054,23 +1083,10 @@ function submitDigits() {
             state.corePurged = true;
             const status = document.getElementById("coreStageStatus");
             status.textContent = "STAGE 2/2";
-            status.classList.add("unlocked");
             keypadModal.classList.add("hidden");
-            openBreaker("room5", "CORE 5-BUS FINAL SYNC", `Stage 2/2: set ${schematic5Text}`, state.relay5State, "rled");
-            const prevTest = document.getElementById("testPowerBtn").onclick;
-            document.getElementById("testPowerBtn").addEventListener("click", function finishCore() {
-                if (state.room5Powered && !state.powerRestored) {
-                    state.powerRestored = true;
-                    const sign = document.getElementById("gateSign");
-                    sign.textContent = "SURFACE OPEN";
-                    sign.classList.add("powered");
-                    document.getElementById("gateBars").classList.add("open");
-                    setSubtitle("Airlock unsealed! Click SURFACE EXIT to escape.");
-                    narrate("Final containment dropped. Run for the Surface Exit!");
-                    document.getElementById("testPowerBtn").removeEventListener("click", finishCore);
-                }
-            });
-            if (prevTest) prevTest();
+            openBreaker("room6", "CORE 5-BUS FINAL SYNC", `Stage 2/2: set ${coreBusText}`, state.coreBus5State, "rled");
+            setSubtitle(`Stage 2/2: Set emergency bus to ${coreBusText}`);
+            narrate("Purge accepted. Now sync the 5-bus emergency relay.");
         } else triggerWrongCode(35);
     }
 }
