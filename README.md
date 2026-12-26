@@ -1,44 +1,21 @@
-The Mystery Room
+THE MYSTERY ROOM. Phantom
+An HTML5 browser game comprising six areas which separate you from exiting. A red eyed stalker listens for and reacts to both sound and light as well as your errors.
 
-Hey, this is my little escape room game built for Hack Club Phantom. I didn't use any game engines or external images, just plain HTML, CSS, and JavaScript.
+Controls
+Point with mouse to direct light/UV.
+F extinguish light/hide (silences stalker and speeds up sound dissipation).
+J open/close Case Journal.
+P/Esc pause (pauses time, battery consumption and sound).
+Click items to select. Double click ‘9V Battery’ (or click ‘USE ITEM’) to restore to 100% charge.
 
-You wake up stuck in a dark room with a flashlight that slowly loses battery. You have to move your mouse around to see, click on stuff to find clues, and figure out how to get out.
+Seeds & Replaying
+Each game creates a unique 6 figure seed (?seed=XXXXXX) which is checked upon initialisation using verifyRunSeed().
+Game codes, clock positions, 4 way switches and 5 bus relays (and reversed 5bus emergency bus in Room 06) are all calculated from this seed.
+Both Game Over and Victory displays provide options to replay (Replay Seed), share (Share Seed) and copy (Copy Run Summary with automatic clipboard copy and 2 second reset).
+Sound & Stalker
 
-The Rooms
+Using the Web Audio API, sound comprises low frequency ‘rumble’, interface sounds and a 3 part stalker breathing/pulse which speeds up  with ‘bobbles’ in Stages 2 and 3. Rooms 04 06 also impose increased battery consumption and area specific sound loss. Rooms 05 06 also feature emergency lights. Room 06 has a 2 part airlock – first entering a Purge code then reversing the 5 bus Emergency Synchronisation to exit to the surface.
 
-There are 3 rooms right now:
-
-Holding Cell: Find a UV light so you can actually read the hidden code on the painting.
-
-Forgotten Study: A clock riddle, a locked box, and a spare 9V battery (double-click it in your inventory when your light starts getting dim).
-
-Circuit Archive: Flip the breaker switches in the right order to turn the power back on and open the exit gate.
-
-Stuff in the game
-
-Flashlight follows your cursor (and turns purple when you equip the UV light)
-
-Battery slowly drains over time
-
-You can use your actual keyboard for the keypads (numbers, Backspace, Enter, Esc)
-
-Sound effects are made directly with the Web Audio API, so no mp3 files needed
-
-How to play
-
-Just download the repo or clone it:
-
-git clone https://github.com/Mustaeen7/The-Mystery-Room.git
-
-
-Then open index.html in your browser and hit WAKE UP. Click items in your inventory to equip them, and double-click the battery to recharge.
-
-Files
-
-index.html - the page layout and popups
-
-style.css - styling and the flashlight effect
-
-script.js - all the game logic and sound
-
-If something breaks or you find a bug, let me know. Have fun.
+Hack Club Building Phantom
+140+ hours over 40 days.
+Developed functionality in the following order: light/UV; Case Journal and hitting/Game Over; stalker and sound pulses; 6 areas and seeds; and finally, Room 06’s bus, moods and stalker fear.

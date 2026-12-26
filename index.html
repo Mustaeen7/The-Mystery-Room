@@ -13,7 +13,7 @@
             <p class="tag" id="caseTag">CASE FILE #049 // PHANTOM</p>
             <h1>THE MYSTERY ROOM</h1>
             <p class="intro-text">
-                Six locked sectors stand between you and the surface. Every mistake feeds the stalker—and the deeper you go, the less forgiving the locks become.
+                Six locked sectors stand between you and the surface. Something with red eyes learns your beam—and by Sector 04, hesitation costs battery, sanity, and strikes.
             </p>
             <div class="intro-controls">
                 <span><strong>MOUSE</strong> Flashlight</span>
@@ -39,7 +39,7 @@
                     </div>
                     <span id="batteryText">100%</span>
                 </div>
-                <div class="battery-box threat-box" title="Noise / Presence Level">
+                <div class="battery-box threat-box" title="Noise / Hunter Proximity">
                     <span>👁</span>
                     <div class="battery-bar">
                         <div class="threat-fill" id="threatFill"></div>
@@ -55,17 +55,21 @@
             </div>
         </header>
 
-        <div class="viewport" id="viewport">
+        <div class="viewport room-mood-1" id="viewport">
+            <div class="room-mood-tint" id="roomMoodTint"></div>
+            <div class="emergency-strobe" id="emergencyStrobe"></div>
             <div class="film-grain"></div>
             <div class="scanlines"></div>
             <div class="vignette"></div>
 
             <div class="stalker" id="stalker">
+                <div class="stalker-aura"></div>
                 <div class="stalker-head">
-                    <span class="stalker-eye"></span>
-                    <span class="stalker-eye"></span>
+                    <span class="stalker-eye left"></span>
+                    <span class="stalker-eye right"></span>
                 </div>
                 <div class="stalker-body"></div>
+                <div class="stalker-limbs"></div>
             </div>
 
             <div class="flashlight-layer" id="flashlight"></div>
@@ -81,7 +85,7 @@
                 <div class="wall-pipe pipe-left"></div>
                 <div class="wall-pipe pipe-right"></div>
 
-                <div class="prop painting" id="painting">
+                <div class="prop painting uv-target" id="painting" data-target="true">
                     <div class="painting-art">
                         <span class="uv-secret" id="uvSecret">----</span>
                     </div>
@@ -94,7 +98,7 @@
                     <span class="prop-label">EXIT DOOR</span>
                 </div>
 
-                <div class="prop desk" id="desk">
+                <div class="prop desk active-hint" id="desk" data-target="true">
                     <div class="drawer" id="deskDrawer"></div>
                     <span class="prop-label">DESK</span>
                 </div>
@@ -103,13 +107,13 @@
             <!-- ROOM 02 -->
             <section class="scene hidden" id="room2Scene">
                 <div class="wall-pipe pipe-left"></div>
-                <div class="prop bookshelf" id="bookshelf">
+                <div class="prop bookshelf active-hint" id="bookshelf" data-target="true">
                     <div class="books-row"></div>
                     <div class="books-row"></div>
                     <span class="prop-label">BOOKSHELF</span>
                 </div>
 
-                <div class="prop strange-painting" id="strangePainting">
+                <div class="prop strange-painting" id="strangePainting" data-target="true">
                     <div class="clock-face">
                         <div class="clock-tick t12"></div>
                         <div class="clock-tick t3"></div>
@@ -123,13 +127,13 @@
                     <span class="prop-label">CLOCK PORTRAIT</span>
                 </div>
 
-                <div class="prop locked-box" id="lockedBox">
+                <div class="prop locked-box" id="lockedBox" data-target="true">
                     <div class="box-lid" id="boxLid"></div>
                     <div class="box-clasp" id="boxStatus">LOCKED</div>
                     <span class="prop-label">STRONGBOX</span>
                 </div>
 
-                <div class="prop final-door" id="vaultDoor">
+                <div class="prop final-door" id="vaultDoor" data-target="true">
                     <div class="wheel" id="vaultWheel"></div>
                     <span class="prop-label">VAULT HATCH</span>
                 </div>
@@ -138,13 +142,13 @@
             <!-- ROOM 03 -->
             <section class="scene hidden" id="room3Scene">
                 <div class="wall-pipe pipe-right"></div>
-                <div class="prop cabinet" id="filingCabinet">
+                <div class="prop cabinet active-hint" id="filingCabinet" data-target="true">
                     <div class="cab-drawer" id="cabDrawerTop"></div>
                     <div class="cab-drawer"></div>
                     <span class="prop-label">FILING CABINET</span>
                 </div>
 
-                <div class="prop fuse-box" id="fuseBox">
+                <div class="prop fuse-box" id="fuseBox" data-target="true">
                     <div class="fuse-leds">
                         <span class="led" id="led0"></span>
                         <span class="led" id="led1"></span>
@@ -155,7 +159,7 @@
                     <span class="prop-label">BREAKER PANEL</span>
                 </div>
 
-                <div class="prop exit-gate" id="exitGateRoom3">
+                <div class="prop exit-gate" id="exitGateRoom3" data-target="true">
                     <div class="gate-bars" id="gateBars3"></div>
                     <div class="gate-sign" id="gateSign3">LOCKED</div>
                     <span class="prop-label">ARCHIVE BULKHEAD</span>
@@ -165,17 +169,17 @@
             <!-- ROOM 04: CIPHER VAULT -->
             <section class="scene hidden" id="room4Scene">
                 <div class="wall-pipe pipe-left"></div>
-                <div class="prop ledger-rack" id="cipherLedger">
+                <div class="prop ledger-rack active-hint" id="cipherLedger" data-target="true">
                     <div class="ledger-page">Σ / Δ</div>
                     <span class="prop-label">CIPHER LEDGER</span>
                 </div>
 
-                <div class="prop tuner-console" id="tunerConsole">
+                <div class="prop tuner-console uv-target" id="tunerConsole" data-target="true">
                     <div class="tuner-readout" id="tunerReadout">UV REQ</div>
                     <span class="prop-label">HARMONIC PLATE</span>
                 </div>
 
-                <div class="prop vault-lock" id="cipherDoor">
+                <div class="prop vault-lock" id="cipherDoor" data-target="true">
                     <div class="keypad-mini" id="cipherLockStatus">4-DIG</div>
                     <span class="prop-label">CIPHER DOOR</span>
                 </div>
@@ -184,12 +188,12 @@
             <!-- ROOM 05: FREQUENCY RELAY -->
             <section class="scene hidden" id="room5Scene">
                 <div class="wall-pipe pipe-right"></div>
-                <div class="prop scope-unit" id="relayManifest">
+                <div class="prop scope-unit active-hint" id="relayManifest" data-target="true">
                     <div class="scope-wave"></div>
                     <span class="prop-label">PHASE MANIFEST</span>
                 </div>
 
-                <div class="prop relay-rack" id="relayRack">
+                <div class="prop relay-rack" id="relayRack" data-target="true">
                     <div class="fuse-leds">
                         <span class="led" id="rled0"></span>
                         <span class="led" id="rled1"></span>
@@ -201,7 +205,7 @@
                     <span class="prop-label">RELAY MATRIX</span>
                 </div>
 
-                <div class="prop exit-gate" id="exitGateRoom5">
+                <div class="prop exit-gate" id="exitGateRoom5" data-target="true">
                     <div class="gate-bars" id="gateBars5"></div>
                     <div class="gate-sign" id="gateSign5">LOCKED</div>
                     <span class="prop-label">CORE PASSAGE</span>
@@ -213,17 +217,17 @@
                 <div class="wall-pipe pipe-left"></div>
                 <div class="wall-pipe pipe-right"></div>
 
-                <div class="prop manifest-terminal" id="coreTerminal">
+                <div class="prop manifest-terminal uv-target active-hint" id="coreTerminal" data-target="true">
                     <div class="terminal-uv" id="coreUvCode">----</div>
                     <span class="prop-label">OVERRIDE CONSOLE</span>
                 </div>
 
-                <div class="prop airlock-keypad" id="coreKeypadProp">
+                <div class="prop airlock-keypad" id="coreKeypadProp" data-target="true">
                     <div class="keypad-mini" id="coreStageStatus">STAGE 1/2</div>
-                    <span class="prop-label">PURGE LOCK</span>
+                    <span class="prop-label">PURGE / BUS LOCK</span>
                 </div>
 
-                <div class="prop exit-gate" id="exitGate">
+                <div class="prop exit-gate" id="exitGate" data-target="true">
                     <div class="gate-bars" id="gateBars"></div>
                     <div class="gate-sign" id="gateSign">NO POWER</div>
                     <span class="prop-label">SURFACE EXIT</span>
@@ -304,7 +308,7 @@
         <div class="overlay-box">
             <p class="tag">SIMULATION SUSPENDED</p>
             <h1>PAUSED</h1>
-            <p class="intro-text">Timer, battery drain, stalker pulse, and noise decay are stopped.</p>
+            <p class="intro-text">Timer, battery drain, hunter pulse, and noise decay are stopped.</p>
             <div class="overlay-actions">
                 <button id="resumeBtn" class="primary-btn">RESUME</button>
                 <button id="pauseJournalBtn" class="close-btn">CASE JOURNAL</button>
